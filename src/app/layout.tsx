@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { BottomNav } from "@/components/BottomNav";
 import { RegisterSW } from "@/components/RegisterSW";
+import { SyncConta } from "@/components/SyncConta";
 
 export const metadata: Metadata = {
   title: "Tirzepa Training",
@@ -39,6 +40,7 @@ export default function RootLayout({
         </main>
         <BottomNav />
         <RegisterSW />
+        <SyncConta />
       </body>
     </html>
   );

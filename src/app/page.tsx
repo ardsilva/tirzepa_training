@@ -72,6 +72,16 @@ export default function Hoje() {
 
   return (
     <div className="flex flex-col gap-6">
+      <Link
+        href="/conta"
+        className="-mb-4 inline-flex min-h-11 items-center gap-1.5 self-end text-sm font-semibold text-muted"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
+        </svg>
+        Conta
+      </Link>
       {emAndamento && emAndamento !== workout.id && (
         <Link
           href={`/treinos/${emAndamento}`}

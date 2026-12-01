@@ -10,7 +10,7 @@ O plano completo do produto está em `docs/plano.md`.
 - Tailwind CSS v4 (tokens de cor em `src/app/globals.css`, via `@theme inline`)
 - PWA: `src/app/manifest.ts` + `public/sw.js` (registrado só em produção por `src/components/RegisterSW.tsx`)
 - Deploy: Vercel, a partir da branch `main`
-- Fase 2 (ainda não existe): Supabase para login, medidas e fotos
+- Supabase (projeto `tirzepa-training`, ref `rwxsmzwkcnodlbmnhxqg`, São Paulo): login com e-mail e senha e sincronização do histórico. Migrações em `supabase/migrations/`
 
 ## Comandos
 
@@ -39,13 +39,16 @@ src/
     assistente/              Chatbot que monta treino e tira dúvidas (só exercícios do app)
     api/assistente/          Rota que chama o LLM (Groq, plano grátis) e valida a resposta
     treinos/personalizado/   Sessão dos treinos montados pelo assistente (?id=ia-...)
-  components/                BottomNav, RestTimer, ExerciseAnimation, Disclaimer, RegisterSW
+    conta/ e conta/nova-senha/  Login (entrar, criar conta, esqueci a senha), perfil e sincronização
+  components/                BottomNav, RestTimer, ExerciseAnimation, Disclaimer, RegisterSW, SyncConta
   data/                      Conteúdo: exercises.ts, workouts.ts, famosos.ts, cardio.ts, guide.ts, atividades.ts, types.ts
   lib/
     storage.ts               Estado no localStorage (hook useAppState)
     format.ts                Formatação de reps, descanso, timer
     assistente/              Prompt, catálogo para a IA e validação da resposta
     recuperacao.ts           Sugestão do dia (descanso por grupo muscular)
+    conta/                   Cliente Supabase e sincronização do histórico com a conta
+supabase/migrations/         SQL das tabelas e RLS (aplicar no projeto pelo painel ou MCP)
 docs/plano.md                Plano do produto
 ```
 
@@ -82,7 +85,15 @@ docs/plano.md                Plano do produto
 - Antes de abrir PR: `npm run lint && npx tsc --noEmit && npm run build`.
 - Testar no iPhone: abrir a URL de preview da Vercel no Safari > Compartilhar > Adicionar à Tela de Início.
 
-## Fase 2 (planejada)
+## Login e sincronização (Fase 1 do multiusuário)
+
+- Plano completo em `/mnt/project-files/planos/login-multiusuario.md` (fases 2 a 4: plano editável, personal, medidas).
+- Login é opcional: sem conta (ou sem as variáveis), o app funciona só com o `localStorage`.
+- O aparelho continua sendo a fonte do dia a dia. `SyncConta` (no layout) chama `sincronizar()` ao abrir, ao voltar a internet e depois de cada `update`: apaga na conta o que está em `removidos`, faz upsert de todo o histórico local (`client_id` = `chaveTreino`) e traz o que só está na conta.
+- A sincronização só liga depois que o usuário toca em "Enviar meu histórico" na tela Conta (aparelho compartilhado não sobe histórico de outra pessoa).
+- RLS: cada usuário só vê e altera as próprias linhas; `eh_personal` não pode ser alterado pela API.
+
+## Fase 2 (planejada, versão antiga)
 
 - Supabase Auth com link mágico por e-mail.
 - Tabelas: `medidas` (peso, cintura, braço, coxa, peito por data), `treinos_feitos`, `cargas`.

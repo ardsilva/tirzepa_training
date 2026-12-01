@@ -92,7 +92,26 @@ export type AppState = {
   treinosPersonalizados: Workout[];
   /** Ausente em estados antigos: tratar como []. */
   atividades?: AtividadeFeita[];
+  /**
+   * Registros apagados no aparelho que ainda precisam ser apagados na conta
+   * (chaves de `chaveTreino`/`chaveAtividade`). Só usado com login.
+   */
+  removidos?: string[];
 };
+
+/** Chave única de um treino feito (vira `client_id` no Supabase). */
+export const chaveTreino = (t: TreinoFeito) => `${t.workoutId}|${t.data}`;
+/** Chave única de uma atividade avulsa. */
+export const chaveAtividade = (a: AtividadeFeita) => `atividade|${a.data}`;
+
+const MAX_REMOVIDOS = 200;
+const comRemovido = (state: AppState, chave: string) =>
+  [...(state.removidos ?? []), chave].slice(-MAX_REMOVIDOS);
+
+/** Avisa a sincronização com a conta que o estado mudou. */
+export const EVENTO_MUDOU = "tirzepa-training:mudou";
+/** A sincronização trouxe dados da conta: as telas releem o estado. */
+export const EVENTO_SINCRONIZADO = "tirzepa-training:sincronizado";
 
 const estadoInicial: AppState = {
   aceitouAviso: false,
@@ -104,7 +123,7 @@ const estadoInicial: AppState = {
   treinosPersonalizados: [],
 };
 
-function ler(): AppState {
+export function ler(): AppState {
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return estadoInicial;
@@ -114,7 +133,7 @@ function ler(): AppState {
   }
 }
 
-function salvar(state: AppState) {
+export function salvar(state: AppState) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
@@ -129,6 +148,9 @@ export function useAppState() {
   useEffect(() => {
     setState(ler());
     setCarregado(true);
+    const recarregar = () => setState(ler());
+    window.addEventListener(EVENTO_SINCRONIZADO, recarregar);
+    return () => window.removeEventListener(EVENTO_SINCRONIZADO, recarregar);
   }, []);
 
   // Salva de forma síncrona: a página pode navegar logo depois do update
@@ -137,6 +159,7 @@ export function useAppState() {
     const novo = fn(ler());
     salvar(novo);
     setState(novo);
+    window.dispatchEvent(new Event(EVENTO_MUDOU));
   }, []);
 
   return { state, update, carregado };
@@ -269,7 +292,12 @@ export function ultimasSeries(state: AppState, exerciseId: string): SerieFeita[]
 }
 
 export function removerDoHistorico(state: AppState, data: string): AppState {
-  return { ...state, historico: state.historico.filter((t) => t.data !== data) };
+  const alvo = state.historico.find((t) => t.data === data);
+  return {
+    ...state,
+    historico: state.historico.filter((t) => t.data !== data),
+    ...(alvo ? { removidos: comRemovido(state, chaveTreino(alvo)) } : {}),
+  };
 }
 
 /** Registra uma atividade avulsa. Não mexe na sequência de treinos. */
@@ -284,7 +312,12 @@ export function registrarAtividade(state: AppState, atividadeId: string, dia: Da
 
 /** Remove a atividade com essa data (ISO). Não mexe na sequência de treinos. */
 export function removerAtividade(state: AppState, data: string): AppState {
-  return { ...state, atividades: (state.atividades ?? []).filter((a) => a.data !== data) };
+  const alvo = (state.atividades ?? []).find((a) => a.data === data);
+  return {
+    ...state,
+    atividades: (state.atividades ?? []).filter((a) => a.data !== data),
+    ...(alvo ? { removidos: comRemovido(state, chaveAtividade(alvo)) } : {}),
+  };
 }
 
 // --- Sessão em andamento (uma chave por treino) ---
