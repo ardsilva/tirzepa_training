@@ -42,6 +42,7 @@ src/
     conta/ e conta/nova-senha/  Login (entrar, criar conta, esqueci a senha), perfil e sincronização
     plano/                   Meu plano: colar o treino do personal (IA) ou montar à mão
     api/plano/               Rota que lê o texto do personal e devolve os treinos (Groq)
+    personal/ e personal/aluno/  Personal: aceitar convite, alunos, treinos, plano e comentários
   components/                BottomNav, RestTimer, ExerciseAnimation, Disclaimer, RegisterSW, SyncConta
   data/                      Conteúdo: exercises.ts, workouts.ts, famosos.ts, cardio.ts, guide.ts, atividades.ts, types.ts
   lib/
@@ -104,6 +105,14 @@ docs/plano.md                Plano do produto
 - Exercício fora do catálogo: `exerciseId = "livre:<nome>"` (`exercicioOuLivre`, `nomeDoExercicio` em `exercises.ts`); aparece sem animação nem link.
 - `TreinoFeito.nome` agora é sempre salvo com o título ("A · Superiores"), porque o plano pode mudar. Mostrar com `nomeDoTreino`.
 - Supabase: tabela `planos` (um por aluno, `treinos` jsonb). Na sincronização vale o `atualizado_em` mais recente.
+
+## Personal (Fase 3 do multiusuário)
+
+- O aluno gera um código (RPC `criar_convite`, 6 letras, 7 dias) em Conta e manda pelo WhatsApp com o link `/personal?codigo=`. O personal logado aceita (`aceitar_convite`), vira `eh_personal` e o vínculo fica `ativo`. Um personal ativo por aluno; aluno ou personal podem desfazer.
+- `eh_personal_de(aluno)` (security definer) libera ao personal: ler `treinos_feitos`, `atividades_feitas`, `profiles` (nome) e `planos`; criar/alterar `planos`; ler e criar `comentarios`. Ele nunca apaga dados do aluno.
+- Comentários ficam por treino (`aluno_id` + `treino_client_id`, FK para `treinos_feitos`); o aluno vê e responde no Histórico (só com login e sincronização ligada).
+- Plano editado pelo personal chega ao aparelho do aluno na sincronização (vale o `atualizado_em` mais recente).
+- Código em `src/lib/conta/personal.ts`; SQL em `supabase/migrations/20261201020000_fase3_personal.sql`.
 
 ## Fase 2 (planejada, versão antiga)
 

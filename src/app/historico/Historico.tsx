@@ -13,8 +13,13 @@ import {
   volumeDoTreino,
 } from "@/lib/desempenho";
 import { formatKg, lerNumero } from "@/lib/format";
+import { Comentarios } from "@/components/Comentarios";
+import { type Comentario, comentar, comentariosDoAluno } from "@/lib/conta/personal";
+import { sincronizacaoLigada } from "@/lib/conta/sync";
+import { useUsuario } from "@/lib/conta/useUsuario";
 import {
   atualizarRelogio,
+  chaveTreino,
   type AtividadeFeita,
   type DadosRelogio,
   removerAtividade,
@@ -40,6 +45,16 @@ export function Historico() {
   const { state, update, carregado } = useAppState();
   // Vindo do "Encerrar e salvar": mostra o treino recém-salvo com o botão do WhatsApp.
   const [acabouDeSalvar, setAcabouDeSalvar] = useState(false);
+  // Com login e sincronização ligada, mostra a conversa com o personal em cada treino.
+  const { usuario } = useUsuario();
+  const [comentarios, setComentarios] = useState<Comentario[] | null>(null);
+
+  useEffect(() => {
+    if (!usuario || !sincronizacaoLigada(usuario.id)) return;
+    comentariosDoAluno(usuario.id)
+      .then(setComentarios)
+      .catch(() => {});
+  }, [usuario]);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("salvo") !== "1") return;
@@ -104,6 +119,18 @@ export function Historico() {
             <li key={`treino-${item.data}`}>
               <Registro
                 treino={item.treino}
+                conversa={
+                  usuario && comentarios
+                    ? {
+                        meuId: usuario.id,
+                        comentarios: comentarios.filter((c) => c.treinoClientId === chaveTreino(item.treino)),
+                        onEnviar: async (txt) => {
+                          const novo = await comentar(usuario.id, chaveTreino(item.treino), txt);
+                          setComentarios((cs) => [...(cs ?? []), novo]);
+                        },
+                      }
+                    : undefined
+                }
                 onRelogio={(r) => update((s) => atualizarRelogio(s, item.data, r))}
                 onApagar={() => {
                   if (window.confirm("Apagar este treino do histórico?")) {
@@ -154,12 +181,20 @@ function RegistroAtividade({
   );
 }
 
+type Conversa = {
+  meuId: string;
+  comentarios: Comentario[];
+  onEnviar: (texto: string) => Promise<void>;
+};
+
 function Registro({
   treino,
+  conversa,
   onApagar,
   onRelogio,
 }: {
   treino: TreinoFeito;
+  conversa?: Conversa;
   onApagar: () => void;
   onRelogio: (r: DadosRelogio) => void;
 }) {
@@ -184,6 +219,9 @@ function Registro({
             {detalhes}
             {previstas > 0 && ` · ${feitas}/${previstas} séries`}
           </p>
+          {conversa && conversa.comentarios.some((c) => c.autorId !== conversa.meuId) && (
+            <p className="text-sm font-semibold text-accent">Comentário do personal</p>
+          )}
         </div>
         <span aria-hidden className="mt-1 text-muted transition-transform group-open:rotate-90">
           ›
@@ -214,6 +252,14 @@ function Registro({
           <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm">{treino.nota}</p>
         )}
         <EditarRelogio relogio={treino.relogio} onSalvar={onRelogio} />
+        {conversa && (
+          <Comentarios
+            comentarios={conversa.comentarios}
+            meuId={conversa.meuId}
+            nomeDe={() => "Personal"}
+            onEnviar={conversa.onEnviar}
+          />
+        )}
         <a
           href={linkWhatsApp(textoDoTreino(treino))}
           target="_blank"

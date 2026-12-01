@@ -9,7 +9,9 @@ import {
   sincronizar,
 } from "@/lib/conta/sync";
 import { useAppState } from "@/lib/storage";
+import Link from "next/link";
 import { botaoPrincipal, botaoSecundario, campo, erroEmPortugues, Rotulo } from "@/components/Formulario";
+import { MeuPersonal } from "./MeuPersonal";
 
 type Modo = "entrar" | "criar" | "esqueci";
 
@@ -289,6 +291,26 @@ function Logado({ usuario }: { usuario: User }) {
                 : "Ligar sincronização"}
         </button>
       </section>
+
+      {ligada && <MeuPersonal />}
+      {!ligada && (
+        <p className="-mt-3 text-sm text-muted">
+          Depois de enviar o histórico, você pode convidar seu personal para acompanhar.
+        </p>
+      )}
+
+      <Link
+        href="/personal"
+        className="flex min-h-11 items-center justify-between rounded-2xl border border-border bg-surface p-4"
+      >
+        <span>
+          <span className="block font-semibold">Sou personal</span>
+          <span className="block text-sm text-muted">Aceitar convite e acompanhar meus alunos</span>
+        </span>
+        <span className="text-accent" aria-hidden>
+          →
+        </span>
+      </Link>
 
       <form onSubmit={salvarPerfil} className="flex flex-col gap-4 rounded-3xl border border-border bg-surface p-5">
         <h2 className="font-semibold">Perfil</h2>

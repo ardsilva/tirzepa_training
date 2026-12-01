@@ -29,6 +29,9 @@ export function erroEmPortugues(mensagem: string): string {
     return "Não conseguimos enviar o e-mail para esse endereço agora. Avise o Alexandre.";
   if (m.includes("rate limit")) return "Muitas tentativas. Espere alguns minutos e tente de novo.";
   if (m.includes("failed to fetch") || m.includes("network")) return "Sem conexão. Tente de novo quando tiver internet.";
+  if (m.includes("código inválido")) return "Código inválido ou vencido. Peça um novo ao aluno.";
+  if (m.includes("este código é seu")) return "Esse código é seu: mande para o seu personal.";
+  if (m.includes("login necessário") || m.includes("faça login")) return "Entre na sua conta primeiro.";
   if (m.includes("same password")) return "A nova senha precisa ser diferente da atual.";
   return "Não deu certo. Tente de novo em instantes.";
 }
