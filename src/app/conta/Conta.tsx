@@ -9,7 +9,7 @@ import {
   sincronizar,
 } from "@/lib/conta/sync";
 import { useAppState } from "@/lib/storage";
-import { botaoPrincipal, botaoSecundario, campo, erroEmPortugues, Rotulo } from "./ui";
+import { botaoPrincipal, botaoSecundario, campo, erroEmPortugues, Rotulo } from "@/components/Formulario";
 
 type Modo = "entrar" | "criar" | "esqueci";
 

@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { getExercise } from "@/data/exercises";
-import { workouts } from "@/data/workouts";
+import { getExercise, nomeDoExercicio } from "@/data/exercises";
+import { treinosDoPlano } from "@/lib/plano";
 import {
   detalhesDoTreino,
   evolucaoDoExercicio,
@@ -121,7 +121,7 @@ export function Desempenho() {
             Maior carga do dia (ou velocidade, no tiro) e as séries da última vez.
           </p>
         </div>
-        {workouts.map((w) => {
+        {treinosDoPlano(state).map((w) => {
           const ids = [...new Set(w.itens.map((i) => i.exerciseId))];
           return (
             <div key={w.id} className="flex flex-col gap-2">
@@ -153,7 +153,7 @@ export function Desempenho() {
 
 function LinhaEvolucao({ exerciseId, pontos }: { exerciseId: string; pontos: PontoEvolucao[] }) {
   const ex = getExercise(exerciseId);
-  const nome = ex?.nome ?? exerciseId;
+  const nome = nomeDoExercicio(exerciseId);
   if (!pontos.length) {
     return (
       <div className="flex min-h-11 items-center justify-between rounded-xl bg-surface px-4 py-3 text-sm">

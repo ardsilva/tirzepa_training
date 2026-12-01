@@ -1,12 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  PLANO_PADRAO,
-  SEMANAS_ADAPTACAO,
-  sequenciaPorPlano,
-} from "@/data/workouts";
+import { PLANO_PADRAO, SEMANAS_ADAPTACAO } from "@/data/workouts";
 import type { Plano, Workout, WorkoutId } from "@/data/types";
+import { type MeuPlano, normalizarTreinos, sequenciaDe, tituloDoTreino } from "@/lib/plano";
 
 // MVP sem login: tudo fica no localStorage do aparelho.
 // Na fase 2 isso migra para o Supabase (ver docs/plano.md).
@@ -97,6 +94,8 @@ export type AppState = {
    * (chaves de `chaveTreino`/`chaveAtividade`). Só usado com login.
    */
   removidos?: string[];
+  /** Plano cadastrado pelo usuário; ausente = plano padrão do app. */
+  meuPlano?: MeuPlano;
 };
 
 /** Chave única de um treino feito (vira `client_id` no Supabase). */
@@ -166,7 +165,7 @@ export function useAppState() {
 }
 
 export function proximoTreino(state: AppState): WorkoutId {
-  const seq = sequenciaPorPlano[state.plano];
+  const seq = sequenciaDe(state);
   return seq[state.proximoIndex % seq.length];
 }
 
@@ -206,8 +205,8 @@ export function concluirTreino(
   sessao: SessaoAtiva,
   seriesDe: (n: number) => number,
 ): AppState {
-  const seq = sequenciaPorPlano[state.plano];
-  const idx = seq.indexOf(workout.id as WorkoutId);
+  const seq = sequenciaDe(state);
+  const idx = seq.indexOf(workout.id);
   const fim = new Date();
   const inicio = sessao.inicio ?? fim.toISOString();
   const chaves = chavesDosItens(workout);
@@ -241,7 +240,8 @@ export function concluirTreino(
     duracaoSeg: Math.max(0, Math.round((fim.getTime() - new Date(inicio).getTime()) / 1000)),
     exercicios,
     ...(nota ? { nota } : {}),
-    ...(idx < 0 ? { nome: workout.nome } : {}),
+    // O nome fica salvo: o plano pode mudar e o "A" de hoje não ser o de amanhã.
+    nome: tituloDoTreino(state, workout),
     ...(relogio ? { relogio } : {}),
   };
   return {
@@ -297,6 +297,18 @@ export function removerDoHistorico(state: AppState, data: string): AppState {
     ...state,
     historico: state.historico.filter((t) => t.data !== data),
     ...(alvo ? { removidos: comRemovido(state, chaveTreino(alvo)) } : {}),
+  };
+}
+
+/**
+ * Salva o plano do usuário (lista vazia = volta ao plano padrão). A sequência
+ * recomeça do primeiro treino.
+ */
+export function salvarMeuPlano(state: AppState, treinos: Workout[]): AppState {
+  return {
+    ...state,
+    meuPlano: { treinos: normalizarTreinos(treinos), atualizadoEm: new Date().toISOString() },
+    proximoIndex: 0,
   };
 }
 

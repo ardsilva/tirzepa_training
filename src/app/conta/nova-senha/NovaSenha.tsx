@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/conta/supabase";
-import { botaoPrincipal, campo, erroEmPortugues, Rotulo } from "../ui";
+import { botaoPrincipal, campo, erroEmPortugues, Rotulo } from "@/components/Formulario";
 
 // Aberta pelo link do e-mail "esqueci a senha": o Supabase cria a sessão a
 // partir do link, e aqui o usuário escolhe a nova senha.

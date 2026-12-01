@@ -1,4 +1,4 @@
-// Peças de formulário da tela Conta.
+// Peças de formulário (Conta, Meu plano).
 
 export const campo =
   "min-h-11 w-full rounded-xl border border-border bg-surface-2 px-3 text-base text-foreground placeholder:text-muted";

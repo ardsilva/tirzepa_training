@@ -39,7 +39,8 @@ export type Exercise = {
   cardio?: boolean;
 };
 
-export type WorkoutId = "A" | "B" | "C";
+/** "A", "B", "C"... no plano (do app ou do usuário); slug nos famosos. */
+export type WorkoutId = string;
 
 export type Esforco = "leve" | "moderado" | "pesado";
 

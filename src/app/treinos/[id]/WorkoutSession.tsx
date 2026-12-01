@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ExerciseAnimation } from "@/components/ExerciseAnimation";
 import { RestTimer } from "@/components/RestTimer";
-import { getExercise } from "@/data/exercises";
-import { ajustarTiros, SERIES_ADAPTACAO, temBisets, temTiros, tituloTreino } from "@/data/workouts";
+import { ehLivre, exercicioOuLivre, getExercise } from "@/data/exercises";
+import { ajustarTiros, SERIES_ADAPTACAO, temBisets, temTiros } from "@/data/workouts";
+import { tituloDoTreino } from "@/lib/plano";
 import type { Exercise, Workout, WorkoutItem } from "@/data/types";
 import {
   formatCronometro,
@@ -101,7 +102,7 @@ export function WorkoutSession({
     0,
   );
 
-  const nomeDo = (n: number) => getExercise(workout.itens[n]?.exerciseId)?.nome ?? "";
+  const nomeDo = (n: number) => exercicioOuLivre(workout.itens[n]?.exerciseId ?? "")?.nome ?? "";
 
   /** Valor sugerido para o campo: o da última vez (carga) ou o alvo do treino (reps). */
   function sugestao(n: number, i: number, campo: Campo): number | undefined {
@@ -208,7 +209,7 @@ export function WorkoutSession({
   function marcarSerie(n: number, i: number) {
     const chave = chaves[n];
     const item = workout.itens[n];
-    const ex = getExercise(item.exerciseId);
+    const ex = exercicioOuLivre(item.exerciseId);
     const atual = feitas[chave] ?? 0;
     // Tocar numa série já feita desmarca a partir dela.
     const novo = i < atual ? i : i + 1;
@@ -270,15 +271,25 @@ export function WorkoutSession({
 
   function renderItem(n: number, numero: string) {
     const item = workout.itens[n];
-    const ex = getExercise(item.exerciseId);
+    const ex = exercicioOuLivre(item.exerciseId);
     if (!ex) return null;
+    const livre = ehLivre(ex.id);
     const chave = chaves[n];
     const series = seriesDe(item.series);
     const feitasEx = feitas[chave] ?? 0;
     return (
       <div key={chave} className="flex flex-col gap-3">
-        <Link href={`/exercicios/${ex.id}`} className="flex items-center gap-3">
-          <ExerciseAnimation exercicio={ex} miniatura />
+        <CabecalhoItem livre={livre} href={`/exercicios/${ex.id}`}>
+          {livre ? (
+            <span
+              aria-hidden
+              className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-2xl text-muted"
+            >
+              ⦿
+            </span>
+          ) : (
+            <ExerciseAnimation exercicio={ex} miniatura />
+          )}
           <div className="flex-1">
             <p className="text-xs text-muted">{numero}</p>
             <p className="font-semibold leading-snug">{ex.nome}</p>
@@ -289,10 +300,12 @@ export function WorkoutSession({
             </p>
             {item.obs && <p className="text-sm text-accent">{item.obs}</p>}
           </div>
-          <span className="shrink-0 text-muted" aria-hidden>
-            ›
-          </span>
-        </Link>
+          {!livre && (
+            <span className="shrink-0 text-muted" aria-hidden>
+              ›
+            </span>
+          )}
+        </CabecalhoItem>
 
         {ex.cardio && feitasEx < series && (
           <button
@@ -339,7 +352,7 @@ export function WorkoutSession({
         <Link href={voltar.href} className="text-sm text-muted">
           {voltar.texto}
         </Link>
-        <h1 className="text-3xl font-bold">{tituloTreino(workout)}</h1>
+        <h1 className="text-3xl font-bold">{tituloDoTreino(state, workout)}</h1>
         <p className="text-muted">{workout.foco}</p>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
           <div
@@ -624,4 +637,22 @@ function Cronometro({ inicio }: { inicio: string }) {
 
   const seg = Math.max(0, Math.floor((agora - new Date(inicio).getTime()) / 1000));
   return <span className="text-xl font-semibold tabular-nums text-accent">{formatCronometro(seg)}</span>;
+}
+
+/** Exercício do catálogo abre a página com animação e dicas; o livre não tem página. */
+function CabecalhoItem({
+  livre,
+  href,
+  children,
+}: {
+  livre: boolean;
+  href: string;
+  children: React.ReactNode;
+}) {
+  if (livre) return <div className="flex items-center gap-3">{children}</div>;
+  return (
+    <Link href={href} className="flex items-center gap-3">
+      {children}
+    </Link>
+  );
 }

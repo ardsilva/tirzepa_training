@@ -1,7 +1,7 @@
 "use client";
 
-import { sequenciaPorPlano } from "@/data/workouts";
-import type { WorkoutId } from "@/data/types";
+import type { Workout } from "@/data/types";
+import { sequenciaDe } from "@/lib/plano";
 import {
   type AppState,
   type AtividadeFeita,
@@ -129,12 +129,30 @@ async function executar(): Promise<ResultadoSync> {
   }
 
   // 3. Traz o que só está na conta.
-  const [treinos, atividades] = await Promise.all([
+  const [treinos, atividades, planoRemoto] = await Promise.all([
     sb.from("treinos_feitos").select("client_id, workout_id, nome, inicio, fim, duracao_seg, exercicios, nota, relogio"),
     sb.from("atividades_feitas").select("atividade_id, data"),
+    sb.from("planos").select("treinos, atualizado_em").eq("aluno_id", userId).maybeSingle(),
   ]);
   if (treinos.error) throw treinos.error;
   if (atividades.error) throw atividades.error;
+  if (planoRemoto.error) throw planoRemoto.error;
+
+  // 4. Plano: vale o mais recente entre o aparelho e a conta.
+  const local = estado.meuPlano;
+  const remoto = planoRemoto.data as { treinos: Workout[]; atualizado_em: string } | null;
+  const tLocal = local ? Date.parse(local.atualizadoEm) : 0;
+  const tRemoto = remoto ? Date.parse(remoto.atualizado_em) : 0;
+  let planoDaConta: AppState["meuPlano"];
+  if (local && tLocal > tRemoto) {
+    const { error } = await sb.from("planos").upsert(
+      { aluno_id: userId, treinos: local.treinos, atualizado_em: local.atualizadoEm },
+      { onConflict: "aluno_id" },
+    );
+    if (error) throw error;
+  } else if (remoto && tRemoto > tLocal) {
+    planoDaConta = { treinos: remoto.treinos ?? [], atualizadoEm: remoto.atualizado_em };
+  }
 
   // Relê: o usuário pode ter mexido em algo enquanto a rede respondia.
   const atual = ler();
@@ -153,6 +171,15 @@ async function executar(): Promise<ResultadoSync> {
     ...atual,
     removidos: (atual.removidos ?? []).filter((c) => !tratados.has(c)),
   };
+  // Só aplica o plano da conta se ninguém salvou outro no aparelho enquanto a rede respondia.
+  const planoMudou =
+    planoDaConta !== undefined &&
+    (!atual.meuPlano ||
+      Date.parse(planoDaConta.atualizadoEm) > Date.parse(atual.meuPlano.atualizadoEm));
+  if (planoMudou) {
+    proximo.meuPlano = planoDaConta;
+    proximo.proximoIndex = 0;
+  }
   if (novosTreinos.length || novasAtividades.length) {
     const historico = [...atual.historico, ...novosTreinos].sort(
       (a, b) => (Date.parse(a.data) || 0) - (Date.parse(b.data) || 0),
@@ -161,21 +188,21 @@ async function executar(): Promise<ResultadoSync> {
     proximo.atividades = [...(atual.atividades ?? []), ...novasAtividades];
     if (!atual.historico.length) {
       // Aparelho novo: a sequência continua depois do último treino do plano.
-      proximo.proximoIndex = proximoDepoisDe(historico, atual);
+      proximo.proximoIndex = proximoDepoisDe(historico, proximo);
       proximo.inicio = atual.inicio ?? historico[0]?.inicio ?? historico[0]?.data ?? null;
     }
   }
   salvar(proximo);
-  if (novosTreinos.length || novasAtividades.length) {
+  if (novosTreinos.length || novasAtividades.length || planoMudou) {
     window.dispatchEvent(new Event(EVENTO_SINCRONIZADO));
   }
   return { enviados: estado.historico.length + atividadesLocais.length, recebidos: novosTreinos.length + novasAtividades.length };
 }
 
 function proximoDepoisDe(historico: TreinoFeito[], estado: AppState): number {
-  const seq = sequenciaPorPlano[estado.plano];
+  const seq = sequenciaDe(estado);
   for (let i = historico.length - 1; i >= 0; i--) {
-    const idx = seq.indexOf(historico[i].workoutId as WorkoutId);
+    const idx = seq.indexOf(historico[i].workoutId);
     if (idx >= 0) return idx + 1;
   }
   return estado.proximoIndex;

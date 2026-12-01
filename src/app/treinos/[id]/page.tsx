@@ -1,9 +1,10 @@
-import { notFound } from "next/navigation";
-import { getTreino, tituloTreino, treinosFamosos, workouts } from "@/data/workouts";
-import { WorkoutSession } from "./WorkoutSession";
+import { treinosFamosos } from "@/data/workouts";
+import { LETRAS } from "@/lib/plano";
+import { SessaoPorId } from "./SessaoPorId";
 
 export function generateStaticParams() {
-  return [...workouts, ...treinosFamosos].map((w) => ({ id: w.id }));
+  // A-H cobrem o plano padrão e qualquer plano cadastrado pelo usuário.
+  return [...LETRAS, ...treinosFamosos.map((w) => w.id)].map((id) => ({ id }));
 }
 
 export async function generateMetadata({
@@ -12,8 +13,8 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const w = getTreino(id);
-  return { title: w ? `Treino ${tituloTreino(w)}` : "Treino" };
+  const famoso = treinosFamosos.find((w) => w.id === id);
+  return { title: famoso ? `Treino ${famoso.nome}` : `Treino ${id}` };
 }
 
 export default async function TreinoPage({
@@ -22,7 +23,5 @@ export default async function TreinoPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const workout = getTreino(id);
-  if (!workout) notFound();
-  return <WorkoutSession workout={workout} />;
+  return <SessaoPorId id={id} />;
 }

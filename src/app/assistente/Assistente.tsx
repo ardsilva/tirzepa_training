@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Disclaimer } from "@/components/Disclaimer";
 import { ExerciseAnimation } from "@/components/ExerciseAnimation";
 import { getExercise } from "@/data/exercises";
-import { getTreino, tituloTreino } from "@/data/workouts";
+import { nomeDoTreino } from "@/lib/desempenho";
 import type { Workout } from "@/data/types";
 import {
   LIMITE_CARACTERES,
@@ -88,12 +88,7 @@ export function Assistente() {
       })
       .slice(-LIMITE_FALAS);
     const ultimo = state.historico.at(-1);
-    const ultimoTreino = ultimo
-      ? (() => {
-          const w = getTreino(ultimo.workoutId);
-          return w ? tituloTreino(w) : ultimo.nome;
-        })()
-      : undefined;
+    const ultimoTreino = ultimo ? nomeDoTreino(ultimo) : undefined;
 
     try {
       const res = await fetch("/api/assistente", {
