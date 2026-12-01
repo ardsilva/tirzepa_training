@@ -6,9 +6,17 @@ import { useEffect, useState } from "react";
 import { ExerciseAnimation } from "@/components/ExerciseAnimation";
 import { RestTimer } from "@/components/RestTimer";
 import { getExercise } from "@/data/exercises";
-import { SERIES_ADAPTACAO, tituloTreino } from "@/data/workouts";
+import { ajustarTiros, SERIES_ADAPTACAO, temBisets, temTiros, tituloTreino } from "@/data/workouts";
 import type { Exercise, Workout, WorkoutItem } from "@/data/types";
-import { formatCronometro, formatDescanso, formatKg, formatReps, lerNumero } from "@/lib/format";
+import {
+  formatCronometro,
+  formatDescanso,
+  formatKg,
+  formatPace,
+  formatReps,
+  lerNumero,
+  lerPace,
+} from "@/lib/format";
 import {
   apagarSessao,
   chavesDosItens,
@@ -46,7 +54,7 @@ function montarBlocos(itens: WorkoutItem[]): Bloco[] {
 type Campo = "reps" | "kg" | "kmh";
 
 export function WorkoutSession({
-  workout,
+  workout: treinoBase,
   voltar = { href: "/treinos", texto: "← Treinos" },
 }: {
   workout: Workout;
@@ -61,15 +69,20 @@ export function WorkoutSession({
   const [rascunho, setRascunho] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    setSessao(lerSessao(workout.id));
-  }, [workout.id]);
+    setSessao(lerSessao(treinoBase.id));
+  }, [treinoBase.id]);
 
   function mudarSessao(novo: SessaoAtiva) {
     setSessao(novo);
-    salvarSessao(workout.id, novo);
+    salvarSessao(treinoBase.id, novo);
   }
 
   if (!carregado || !sessao) return null;
+
+  // Nos treinos com bi-set, os tiros de 1 min entre os bi-sets podem ser ligados ou desligados.
+  const podeTiros = temBisets(treinoBase);
+  const tirosLigados = sessao.tiros ?? temTiros(treinoBase);
+  const workout = podeTiros ? ajustarTiros(treinoBase, tirosLigados) : treinoBase;
 
   const { feitas } = sessao;
   const comecou = sessao.inicio !== null;
@@ -118,7 +131,36 @@ export function WorkoutSession({
     return { ...sessao!.series, [chave]: lista };
   }
 
+  /** Pace digitado ("5:13") vira km/h, que é o que fica salvo. */
+  function digitarPace(chave: string, i: number, texto: string) {
+    setRascunho((r) => {
+      const novo = { ...r, [`${chave}|${i}|pace`]: texto };
+      delete novo[`${chave}|${i}|kmh`];
+      return novo;
+    });
+    const novo: SerieFeita = { ...(sessao!.series?.[chave]?.[i] ?? {}) };
+    const kmh = lerPace(texto);
+    if (kmh === undefined) delete novo.kmh;
+    else novo.kmh = kmh;
+    mudarSessao({ ...sessao!, series: seriesComValor(chave, i, novo) });
+  }
+
+  function textoPace(chave: string, i: number): string {
+    const k = `${chave}|${i}|pace`;
+    if (k in rascunho) return rascunho[k];
+    const v = valorSalvo(chave, i, "kmh");
+    return v === undefined ? "" : formatPace(v);
+  }
+
   function digitar(chave: string, i: number, campo: Campo, texto: string) {
+    // Velocidade digitada: o pace passa a ser calculado a partir dela.
+    if (campo === "kmh") {
+      setRascunho((r) => {
+        const novo = { ...r };
+        delete novo[`${chave}|${i}|pace`];
+        return novo;
+      });
+    }
     setRascunho((r) => ({ ...r, [`${chave}|${i}|${campo}`]: texto }));
     const atual = sessao!.series?.[chave]?.[i] ?? {};
     const v = lerNumero(texto);
@@ -223,7 +265,7 @@ export function WorkoutSession({
     }
     update((s) => concluirTreino(s, workout, sessao!, seriesDe));
     apagarSessao(workout.id);
-    router.push("/historico");
+    router.push("/historico?salvo=1");
   }
 
   function renderItem(n: number, numero: string) {
@@ -252,6 +294,23 @@ export function WorkoutSession({
           </span>
         </Link>
 
+        {ex.cardio && feitasEx < series && (
+          <button
+            type="button"
+            onClick={() =>
+              setTimer({
+                fimEm: Date.now() + (item.repsMax || 60) * 1000,
+                rotulo: "Tiro na esteira",
+                rotuloFim: "Fim do tiro",
+                proximo: "Anote a velocidade ou o pace e marque ✓",
+              })
+            }
+            className="min-h-11 rounded-xl bg-surface-2 px-4 text-sm font-semibold text-accent"
+          >
+            ▶ Cronometrar 1 min
+          </button>
+        )}
+
         <ol className="flex flex-col gap-2">
           {Array.from({ length: series }, (_, i) => (
             <LinhaSerie
@@ -262,15 +321,9 @@ export function WorkoutSession({
               texto={(campo) => textoCampo(chave, i, campo)}
               sugestao={(campo) => sugestao(n, i, campo)}
               onDigitar={(campo, t) => digitar(chave, i, campo, t)}
+              pace={textoPace(chave, i)}
+              onPace={(t) => digitarPace(chave, i, t)}
               onMarcar={() => marcarSerie(n, i)}
-              onTiro={() =>
-                setTimer({
-                  fimEm: Date.now() + (item.repsMax || 60) * 1000,
-                  rotulo: "Tiro na esteira",
-                  rotuloFim: "Fim do tiro",
-                  proximo: "Marque ✓ quando terminar",
-                })
-              }
             />
           ))}
         </ol>
@@ -313,6 +366,35 @@ export function WorkoutSession({
           </button>
         )}
       </header>
+
+      {podeTiros && (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={tirosLigados}
+          onClick={() => mudarSessao({ ...sessao, tiros: !tirosLigados })}
+          className="flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3 text-left"
+        >
+          <span>
+            <span className="block font-semibold">Tiro de 1 min entre os bi-sets</span>
+            <span className="block text-sm text-muted">
+              Na esteira, com velocidade e pace anotados
+            </span>
+          </span>
+          <span
+            aria-hidden
+            className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+              tirosLigados ? "bg-accent" : "bg-surface-2"
+            }`}
+          >
+            <span
+              className={`absolute top-1 size-5 rounded-full bg-foreground transition-all ${
+                tirosLigados ? "left-6" : "left-1"
+              }`}
+            />
+          </span>
+        </button>
+      )}
 
       <ol className="flex flex-col gap-3">
         {blocos.map((bloco) => {
@@ -432,8 +514,9 @@ function LinhaSerie({
   texto,
   sugestao,
   onDigitar,
+  pace,
+  onPace,
   onMarcar,
-  onTiro,
 }: {
   indice: number;
   feita: boolean;
@@ -441,8 +524,9 @@ function LinhaSerie({
   texto: (campo: Campo) => string;
   sugestao: (campo: Campo) => number | undefined;
   onDigitar: (campo: Campo, texto: string) => void;
+  pace: string;
+  onPace: (texto: string) => void;
   onMarcar: () => void;
-  onTiro: () => void;
 }) {
   const campos: { campo: Campo; unidade: string }[] = exercicio.cardio
     ? [{ campo: "kmh", unidade: "km/h" }]
@@ -476,14 +560,20 @@ function LinhaSerie({
           </label>
         );
       })}
-      {exercicio.cardio && !feita && (
-        <button
-          type="button"
-          onClick={onTiro}
-          className="h-11 rounded-xl bg-surface-2 px-3 text-sm font-semibold text-accent"
-        >
-          ▶ 1:00
-        </button>
+      {exercicio.cardio && (
+        <label className="flex items-center gap-1 text-sm text-muted">
+          <input
+            type="text"
+            inputMode="decimal"
+            enterKeyHint="done"
+            aria-label={`Série ${indice + 1}: pace em minutos por km`}
+            placeholder={sugestao("kmh") === undefined ? "m:ss" : formatPace(sugestao("kmh")!)}
+            value={pace}
+            onChange={(e) => onPace(e.target.value)}
+            className="h-11 w-16 rounded-lg bg-surface-2 px-2 text-right text-base text-foreground"
+          />
+          /km
+        </label>
       )}
       <button
         type="button"

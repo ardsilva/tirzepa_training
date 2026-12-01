@@ -68,6 +68,8 @@ export type SessaoAtiva = {
   series?: Record<string, SerieFeita[]>;
   nota: string;
   relogio?: DadosRelogio;
+  /** Tiros de 1 min entre os bi-sets ligados ou não; ausente = o que o treino traz. */
+  tiros?: boolean;
 };
 
 /** Atividade feita fora do plano (ex.: futebol), no dia escolhido. */

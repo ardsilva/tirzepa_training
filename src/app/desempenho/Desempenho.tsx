@@ -15,7 +15,7 @@ import {
   treinosDosUltimosDias,
   volumeDoTreino,
 } from "@/lib/desempenho";
-import { formatDuracao, formatKg } from "@/lib/format";
+import { formatDuracao, formatKg, formatPace } from "@/lib/format";
 import { useAppState } from "@/lib/storage";
 
 const DIAS = 30;
@@ -172,7 +172,7 @@ function LinhaEvolucao({ exerciseId, pontos }: { exerciseId: string; pontos: Pon
   const destaque = ex?.semCarga
     ? `${ultimo.reps} reps`
     : ultimo.melhor !== undefined
-      ? `${formatKg(ultimo.melhor)} ${unidade}`
+      ? `${formatKg(ultimo.melhor)} ${unidade}${ex?.cardio ? ` · ${formatPace(ultimo.melhor)}/km` : ""}`
       : ultimo.reps
         ? `${ultimo.reps} reps`
         : "–";

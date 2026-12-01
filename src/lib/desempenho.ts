@@ -3,7 +3,7 @@
 
 import { getExercise } from "@/data/exercises";
 import { getTreino, tituloTreino } from "@/data/workouts";
-import { formatDuracao, formatKg } from "@/lib/format";
+import { formatDuracao, formatKg, formatPace } from "@/lib/format";
 import type { AppState, ExercicioFeito, SerieFeita, TreinoFeito } from "@/lib/storage";
 
 /** Repetições somadas de todas as séries anotadas. */
@@ -34,7 +34,9 @@ export function formatSeries(e: ExercicioFeito): string {
     return `${e.seriesFeitas}/${e.seriesPrevistas} séries${e.cargaKg ? ` · ${formatKg(e.cargaKg)} kg` : ""}`;
   }
   if (series.some((s) => s.kmh !== undefined)) {
-    return `${series.map((s) => (s.kmh !== undefined ? formatKg(s.kmh) : "–")).join(" · ")} km/h`;
+    return series
+      .map((s) => (s.kmh !== undefined ? `${formatKg(s.kmh)} km/h (${formatPace(s.kmh)}/km)` : "–"))
+      .join(" · ");
   }
   const comKg = series.some((s) => s.kg);
   if (!comKg) return `${series.map((s) => s.reps ?? "–").join(" · ")} reps`;
@@ -116,6 +118,31 @@ export function detalhesDoTreino(t: TreinoFeito): string {
     .join(" · ");
 }
 
+function linhasDoTreino(t: TreinoFeito): string[] {
+  const linhas: string[] = [];
+  const dia = formatoDia.format(new Date(t.data));
+  const det = detalhesDoTreino(t);
+  linhas.push(`*${dia} · ${nomeDoTreino(t)}*${det ? ` · ${det}` : ""}`);
+  for (const e of t.exercicios ?? []) {
+    if (e.seriesFeitas === 0) continue;
+    linhas.push(`- ${getExercise(e.exerciseId)?.nome ?? e.exerciseId}: ${formatSeries(e)}`);
+  }
+  const volume = volumeDoTreino(t);
+  if (volume > 0) linhas.push(`Volume: ${formatKg(Math.round(volume))} kg`);
+  if (t.nota) linhas.push(`Obs.: ${t.nota}`);
+  return linhas;
+}
+
+/** Texto de um treino feito, para mandar pelo WhatsApp. */
+export function textoDoTreino(t: TreinoFeito): string {
+  return ["Treino feito ✅", ...linhasDoTreino(t)].join("\n");
+}
+
+/** Abre o WhatsApp com o texto pronto; a pessoa escolhe a conversa. */
+export function linkWhatsApp(texto: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(texto)}`;
+}
+
 /** Texto para mandar ao personal pelo WhatsApp (sem nome nem dados pessoais). */
 export function textoParaPersonal(state: AppState, dias = 30, agora = new Date()): string {
   const treinos = treinosDosUltimosDias(state, dias, agora);
@@ -130,15 +157,7 @@ export function textoParaPersonal(state: AppState, dias = 30, agora = new Date()
   linhas.push(cabecalho.join(" · "));
 
   for (const t of [...treinos].reverse()) {
-    linhas.push("");
-    const dia = formatoDia.format(new Date(t.data));
-    const det = detalhesDoTreino(t);
-    linhas.push(`*${dia} · ${nomeDoTreino(t)}*${det ? ` · ${det}` : ""}`);
-    for (const e of t.exercicios ?? []) {
-      if (e.seriesFeitas === 0) continue;
-      linhas.push(`- ${getExercise(e.exerciseId)?.nome ?? e.exerciseId}: ${formatSeries(e)}`);
-    }
-    if (t.nota) linhas.push(`Obs.: ${t.nota}`);
+    linhas.push("", ...linhasDoTreino(t));
   }
   if (!treinos.length) linhas.push("", "Nenhum treino salvo nesse período.");
   return linhas.join("\n");

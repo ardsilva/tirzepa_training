@@ -1,5 +1,5 @@
 import { programasFamosos } from "./famosos";
-import type { Plano, Workout, WorkoutId } from "./types";
+import type { Plano, Workout, WorkoutId, WorkoutItem } from "./types";
 
 // Treinos A, B e C passados pelo personal do Alexandre (dezembro/2026).
 // Eles substituem o plano padrão do app: séries, reps e descansos seguem o
@@ -105,4 +105,42 @@ export function ehDoPlano(id: string): boolean {
 /** "A · Bi-sets" no plano; só o nome nos treinos de famosos. */
 export function tituloTreino(workout: Workout): string {
   return ehDoPlano(workout.id) ? `${workout.id} · ${workout.nome}` : workout.nome;
+}
+
+// --- Tiros na esteira entre os bi-sets ---
+
+export const TIRO_ID = "tiro-esteira";
+
+/** Tiro de 1 min; depois dele vale o descanso da troca. */
+const TIRO: WorkoutItem = {
+  exerciseId: TIRO_ID,
+  series: 1,
+  repsMin: 60,
+  repsMax: 60,
+  isometrico: true,
+  descansoSeg: 90,
+};
+
+export function temBisets(w: Workout): boolean {
+  return w.itens.some((i) => i.biset !== undefined);
+}
+
+export function temTiros(w: Workout): boolean {
+  return w.itens.some((i) => i.exerciseId === TIRO_ID);
+}
+
+/**
+ * O treino com (ou sem) um tiro de 1 min entre cada bi-set. No C, que já vem
+ * com os tiros do personal, ligar devolve o mesmo treino.
+ */
+export function ajustarTiros(w: Workout, ligado: boolean): Workout {
+  const sem = w.itens.filter((i) => i.exerciseId !== TIRO_ID);
+  if (!ligado) return { ...w, itens: sem };
+  const itens: WorkoutItem[] = [];
+  sem.forEach((item, n) => {
+    itens.push(item);
+    const prox = sem[n + 1];
+    if (prox && item.biset !== undefined && prox.biset !== item.biset) itens.push({ ...TIRO });
+  });
+  return { ...w, itens };
 }

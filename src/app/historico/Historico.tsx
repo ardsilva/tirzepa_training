@@ -1,11 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getAtividade } from "@/data/atividades";
 import { getExercise } from "@/data/exercises";
 import { getTreino, tituloTreino } from "@/data/workouts";
-import { detalhesDoTreino, formatSeries, volumeDoTreino } from "@/lib/desempenho";
+import {
+  detalhesDoTreino,
+  formatSeries,
+  linkWhatsApp,
+  textoDoTreino,
+  volumeDoTreino,
+} from "@/lib/desempenho";
 import { formatKg, lerNumero } from "@/lib/format";
 import {
   atualizarRelogio,
@@ -32,7 +38,17 @@ type Item =
 
 export function Historico() {
   const { state, update, carregado } = useAppState();
+  // Vindo do "Encerrar e salvar": mostra o treino recém-salvo com o botão do WhatsApp.
+  const [acabouDeSalvar, setAcabouDeSalvar] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("salvo") !== "1") return;
+    setAcabouDeSalvar(true);
+    window.history.replaceState(null, "", "/historico");
+  }, []);
+
   if (!carregado) return null;
+  const ultimoSalvo = acabouDeSalvar ? state.historico.at(-1) : undefined;
 
   const atividades = state.atividades ?? [];
   const itens: Item[] = [
@@ -53,10 +69,25 @@ export function Historico() {
         <h1 className="text-3xl font-bold">Histórico</h1>
         <p className="text-muted">
           {partes.length
-            ? `${partes.join(" e ")} salvos neste aparelho`
+            ? `${partes.join(" e ")} ${nTreinos + nAtividades === 1 ? "salvo" : "salvos"} neste aparelho`
             : "Os treinos que você encerrar aparecem aqui."}
         </p>
       </header>
+
+      {ultimoSalvo && (
+        <section className="flex flex-col gap-3 rounded-2xl border border-accent/40 bg-accent/10 p-4">
+          <p className="font-semibold text-accent">Treino salvo!</p>
+          <p className="text-sm">{detalhesDoTreino(ultimoSalvo) || "Confira os detalhes abaixo."}</p>
+          <a
+            href={linkWhatsApp(textoDoTreino(ultimoSalvo))}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-2xl bg-accent py-3 text-center font-bold text-accent-ink"
+          >
+            Enviar pelo WhatsApp
+          </a>
+        </section>
+      )}
 
       {itens.length === 0 && (
         <Link
@@ -184,6 +215,14 @@ function Registro({
           <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm">{treino.nota}</p>
         )}
         <EditarRelogio relogio={treino.relogio} onSalvar={onRelogio} />
+        <a
+          href={linkWhatsApp(textoDoTreino(treino))}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex min-h-11 items-center self-start text-sm font-semibold text-accent"
+        >
+          Enviar pelo WhatsApp
+        </a>
         <button type="button" onClick={onApagar} className="min-h-11 self-start text-sm text-danger">
           Apagar do histórico
         </button>

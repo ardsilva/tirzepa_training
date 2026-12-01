@@ -49,3 +49,20 @@ export function lerNumero(texto: string): number | undefined {
   const v = Number.parseFloat(limpo);
   return Number.isFinite(v) && v >= 0 ? v : undefined;
 }
+
+/** Pace (min/km) a partir da velocidade: 12 km/h → "5:00". */
+export function formatPace(kmh: number): string {
+  if (!(kmh > 0)) return "–";
+  const seg = Math.round(3600 / kmh);
+  return `${Math.floor(seg / 60)}:${(seg % 60).toString().padStart(2, "0")}`;
+}
+
+/** Lê um pace digitado ("5:13", "5.13", "5") e devolve a velocidade em km/h. */
+export function lerPace(texto: string): number | undefined {
+  const t = texto.trim();
+  const m = t.match(/^(\d{1,2})(?:[:.,'](\d{1,2}))?$/);
+  if (!m) return undefined;
+  const seg = Number(m[1]) * 60 + Number(m[2] ?? 0);
+  if (seg <= 0) return undefined;
+  return Math.round((3600 / seg) * 10) / 10;
+}
