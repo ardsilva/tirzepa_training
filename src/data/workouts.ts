@@ -16,7 +16,7 @@ export const workouts: Workout[] = [
     descansoTrocaSeg: 90,
     itens: [
       { exerciseId: "flexao-de-braco", series: 3, repsMin: 10, repsMax: 10, descansoSeg: 40, biset: 1 },
-      { exerciseId: "passada", series: 3, repsMin: 10, repsMax: 10, descansoSeg: 40, biset: 1 },
+      { exerciseId: "passada", series: 3, repsMin: 10, repsMax: 10, porLado: true, descansoSeg: 40, biset: 1 },
       { exerciseId: "puxada-frontal", series: 3, repsMin: 10, repsMax: 10, descansoSeg: 40, biset: 2, obs: "Pegada aberta, puxando pela frente" },
       { exerciseId: "flexao-pernas-bola", series: 3, repsMin: 10, repsMax: 10, descansoSeg: 40, biset: 2 },
       { exerciseId: "supino-maquina-sentado", series: 3, repsMin: 10, repsMax: 10, descansoSeg: 40, biset: 3 },
@@ -59,7 +59,7 @@ export const workouts: Workout[] = [
       { exerciseId: "elevacao-pelvica", series: 3, repsMin: 12, repsMax: 12, descansoSeg: 30, biset: 3 },
       { exerciseId: "tiro-esteira", series: 1, repsMin: 60, repsMax: 60, isometrico: true, descansoSeg: 90 },
       { exerciseId: "triceps-pulley", series: 3, repsMin: 12, repsMax: 12, descansoSeg: 30, biset: 4 },
-      { exerciseId: "afundo-halteres", series: 3, repsMin: 12, repsMax: 12, descansoSeg: 30, biset: 4 },
+      { exerciseId: "afundo-halteres", series: 3, repsMin: 12, repsMax: 12, porLado: true, descansoSeg: 30, biset: 4 },
     ],
   },
 ];
