@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getAtividade } from "@/data/atividades";
-import { getExercise } from "@/data/exercises";
-import { getTreino, tituloTreino } from "@/data/workouts";
+import { nomeDoExercicio } from "@/data/exercises";
 import {
   detalhesDoTreino,
   formatSeries,
   linkWhatsApp,
+  nomeDoTreino,
   textoDoTreino,
   volumeDoTreino,
 } from "@/lib/desempenho";
@@ -163,7 +163,6 @@ function Registro({
   onApagar: () => void;
   onRelogio: (r: DadosRelogio) => void;
 }) {
-  const workout = getTreino(treino.workoutId);
   const fim = new Date(treino.data);
   const inicio = treino.inicio ? new Date(treino.inicio) : null;
   const exercicios = treino.exercicios ?? [];
@@ -178,7 +177,7 @@ function Registro({
         <div className="flex flex-col gap-0.5">
           <p className="text-xs text-muted">{maiuscula(formatoData.format(fim))}</p>
           <p className="font-semibold">
-            {workout ? tituloTreino(workout) : (treino.nome ?? treino.workoutId)}
+            {nomeDoTreino(treino)}
           </p>
           <p className="text-sm text-muted">
             {inicio && `${formatoHora.format(inicio)} às ${formatoHora.format(fim)} · `}
@@ -197,7 +196,7 @@ function Registro({
             {exercicios.map((e, n) => (
               <li key={`${e.exerciseId}-${n}`} className="flex flex-col">
                 <span className={e.seriesFeitas === 0 ? "text-muted line-through" : ""}>
-                  {getExercise(e.exerciseId)?.nome ?? e.exerciseId}
+                  {nomeDoExercicio(e.exerciseId)}
                 </span>
                 {e.seriesFeitas > 0 && (
                   <span className="text-muted tabular-nums">{formatSeries(e)}</span>

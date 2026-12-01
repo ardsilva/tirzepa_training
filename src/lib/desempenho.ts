@@ -1,7 +1,7 @@
 // Números de desempenho a partir do histórico: volume, reps, evolução de carga
 // por exercício e o resumo em texto para mandar ao personal.
 
-import { getExercise } from "@/data/exercises";
+import { getExercise, nomeDoExercicio } from "@/data/exercises";
 import { getTreino, tituloTreino } from "@/data/workouts";
 import { formatDuracao, formatKg, formatPace } from "@/lib/format";
 import type { AppState, ExercicioFeito, SerieFeita, TreinoFeito } from "@/lib/storage";
@@ -22,9 +22,11 @@ export function volumeDoTreino(t: TreinoFeito): number {
   );
 }
 
+/** Nome salvo no registro (desde o plano do usuário) ou, em registros antigos, o do app. */
 export function nomeDoTreino(t: TreinoFeito): string {
+  if (t.nome) return t.nome;
   const w = getTreino(t.workoutId);
-  return w ? tituloTreino(w) : (t.nome ?? t.workoutId);
+  return w ? tituloTreino(w) : t.workoutId;
 }
 
 /** "10x20 · 10x22,5 · 8x22,5 kg", "10 · 10 · 9 reps" ou "12 · 12,5 km/h". */
@@ -125,7 +127,7 @@ function linhasDoTreino(t: TreinoFeito): string[] {
   linhas.push(`*${dia} · ${nomeDoTreino(t)}*${det ? ` · ${det}` : ""}`);
   for (const e of t.exercicios ?? []) {
     if (e.seriesFeitas === 0) continue;
-    linhas.push(`- ${getExercise(e.exerciseId)?.nome ?? e.exerciseId}: ${formatSeries(e)}`);
+    linhas.push(`- ${nomeDoExercicio(e.exerciseId)}: ${formatSeries(e)}`);
   }
   const volume = volumeDoTreino(t);
   if (volume > 0) linhas.push(`Volume: ${formatKg(Math.round(volume))} kg`);

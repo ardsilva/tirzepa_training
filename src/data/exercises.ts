@@ -597,3 +597,32 @@ export const exercisesById: Record<string, Exercise> = Object.fromEntries(
 export function getExercise(id: string): Exercise | undefined {
   return exercisesById[id];
 }
+
+// --- Exercício livre (plano do usuário com exercício fora do catálogo) ---
+
+/** Itens do plano com exercício que não está no app usam "livre:<nome>". */
+export const PREFIXO_LIVRE = "livre:";
+
+export const ehLivre = (id: string) => id.startsWith(PREFIXO_LIVRE);
+
+export const idLivre = (nome: string) => `${PREFIXO_LIVRE}${nome.trim().slice(0, 60)}`;
+
+/** Exercício do catálogo ou, se for livre, um exercício só com o nome (sem animação nem dicas). */
+export function exercicioOuLivre(id: string): Exercise | undefined {
+  const ex = getExercise(id);
+  if (ex || !ehLivre(id)) return ex;
+  return {
+    id,
+    nome: id.slice(PREFIXO_LIVRE.length) || "Exercício",
+    grupos: [],
+    tipo: "composto",
+    animacao: { origem: "" },
+    dicas: [],
+    erroComum: "",
+  };
+}
+
+/** Nome para mostrar em qualquer tela (catálogo, livre ou id cru). */
+export function nomeDoExercicio(id: string): string {
+  return exercicioOuLivre(id)?.nome ?? id;
+}

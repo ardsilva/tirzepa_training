@@ -4,14 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { atividades } from "@/data/atividades";
-import {
-  getTreino,
-  getWorkout,
-  sequenciaPorPlano,
-  tituloTreino,
-  treinosFamosos,
-} from "@/data/workouts";
+import { treinosFamosos } from "@/data/workouts";
 import type { WorkoutId } from "@/data/types";
+import { nomeDoTreino } from "@/lib/desempenho";
+import {
+  sequenciaDe,
+  temPlanoProprio,
+  tituloDoTreino,
+  treinoDoPlano,
+  treinoPorId,
+} from "@/lib/plano";
 import { diasEntre, sugestaoDoDia, ultimosDias } from "@/lib/recuperacao";
 import {
   emAdaptacao,
@@ -38,23 +40,31 @@ export default function Hoje() {
 
   useEffect(() => {
     if (carregado) setEmAndamento(
-        treinoEmAndamento([...sequenciaPorPlano[state.plano], ...treinosFamosos.map((w) => w.id)]),
+        treinoEmAndamento([
+          ...sequenciaDe(state),
+          ...treinosFamosos.map((w) => w.id),
+          ...state.treinosPersonalizados.map((w) => w.id),
+        ]),
       );
-  }, [carregado, state.plano]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carregado, state.meuPlano]);
 
   if (!carregado || !state.aceitouAviso) return null;
 
   const sugerido = proximoTreino(state);
   const sugestao = sugestaoDoDia(state);
   const padrao: WorkoutId = sugestao.tipo === "treino" ? sugestao.workoutId : sugerido;
-  const workout = getWorkout(escolhido ?? padrao)!;
+  const workout = treinoDoPlano(state, escolhido ?? padrao) ?? treinoDoPlano(state, sequenciaDe(state)[0])!;
   const eSugestao = sugestao.tipo === "treino" && workout.id === sugestao.workoutId;
   const adaptacao = emAdaptacao(state);
-  const seq = sequenciaPorPlano[state.plano];
+  const seq = sequenciaDe(state);
   const ultimo = state.historico.at(-1);
-  const ultimoTreino = ultimo && getTreino(ultimo.workoutId);
-  const treinoAndamento = emAndamento ? getTreino(emAndamento) : undefined;
-  const tituloAndamento = treinoAndamento ? tituloTreino(treinoAndamento) : emAndamento;
+  const treinoAndamento = emAndamento ? treinoPorId(state, emAndamento) : undefined;
+  const tituloAndamento = treinoAndamento ? tituloDoTreino(state, treinoAndamento) : emAndamento;
+  const hrefAndamento =
+    emAndamento && state.treinosPersonalizados.some((w) => w.id === emAndamento)
+      ? `/treinos/personalizado?id=${emAndamento}`
+      : `/treinos/${emAndamento}`;
   const recentes = ultimosDias(state);
 
   function comecar() {
@@ -84,7 +94,7 @@ export default function Hoje() {
       </Link>
       {emAndamento && emAndamento !== workout.id && (
         <Link
-          href={`/treinos/${emAndamento}`}
+          href={hrefAndamento}
           className="flex items-center justify-between rounded-2xl bg-accent/10 px-4 py-3 text-accent"
         >
           <span className="text-sm">{tituloAndamento} em andamento</span>
@@ -126,7 +136,7 @@ export default function Hoje() {
 
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold text-muted">Qual treino hoje?</h2>
-        <div className="flex gap-2" role="radiogroup" aria-label="Escolha o treino">
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Escolha o treino">
           {seq.map((id) => {
             const ativo = id === workout.id;
             return (
@@ -159,13 +169,16 @@ export default function Hoje() {
           O ponto marca o sugerido para hoje. Escolheu outro? A sequência
           continua a partir dele.
         </p>
+        <Link href="/plano" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent">
+          {temPlanoProprio(state) ? "Editar meu plano →" : "Usar o treino do meu personal →"}
+        </Link>
       </section>
 
       <div className="flex flex-col gap-4 rounded-3xl border border-border bg-surface p-5">
         <div className="flex gap-6 text-sm">
           <Stat label="Exercícios" valor={String(workout.itens.length)} />
           <Stat label="Duração" valor={`~${workout.duracaoMin} min`} />
-          <Stat label="Plano" valor="3x/sem" />
+          <Stat label="Plano" valor={temPlanoProprio(state) ? `${seq.length} treinos` : "Padrão"} />
         </div>
         {adaptacao && (
           <p className="rounded-xl bg-accent/10 px-3 py-2 text-sm text-accent">
@@ -198,7 +211,7 @@ export default function Hoje() {
 
       {ultimo ? (
         <Link href="/historico" className="text-sm text-muted">
-          Último treino: {ultimoTreino ? tituloTreino(ultimoTreino) : ultimo.workoutId} em{" "}
+          Último treino: {nomeDoTreino(ultimo)} em{" "}
           {new Date(ultimo.data).toLocaleDateString("pt-BR")}.{" "}
           {state.historico.length} no total.{" "}
           <span className="text-accent">Ver histórico →</span>

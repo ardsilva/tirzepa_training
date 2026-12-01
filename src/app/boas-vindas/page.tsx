@@ -25,17 +25,18 @@ export default function BoasVindas() {
           Perca gordura. Mantenha o músculo.
         </h1>
         <p className="text-muted">
-          Treinos de academia para homens de 30+ que usam ou usaram Mounjaro e
-          já treinaram alguma vez. Animação de cada exercício, cargas de cada
-          série e um resumo do desempenho para mandar ao personal.
+          Treinos de academia para quem quer perder gordura sem perder massa
+          magra, usando ou não Mounjaro. Animação de cada exercício, cargas de
+          cada série e um resumo do desempenho para mandar ao personal.
         </p>
       </header>
 
       <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
-        <h2 className="font-semibold">Seu plano: 3 treinos por semana</h2>
+        <h2 className="font-semibold">Seu plano</h2>
         <p className="text-sm text-muted">
-          A (bi-sets), B (tradicional) e C (bi-sets com tiros na esteira), passados
-          pelo personal. Faça em sequência, com um dia de descanso entre eles.
+          Comece pelo plano padrão (A, B e C, três vezes por semana) ou cole o
+          treino que seu personal passou em Treinos, Meu plano. Os treinos são
+          feitos em sequência, com um dia de descanso entre eles.
         </p>
       </section>
 

@@ -40,6 +40,8 @@ src/
     api/assistente/          Rota que chama o LLM (Groq, plano grátis) e valida a resposta
     treinos/personalizado/   Sessão dos treinos montados pelo assistente (?id=ia-...)
     conta/ e conta/nova-senha/  Login (entrar, criar conta, esqueci a senha), perfil e sincronização
+    plano/                   Meu plano: colar o treino do personal (IA) ou montar à mão
+    api/plano/               Rota que lê o texto do personal e devolve os treinos (Groq)
   components/                BottomNav, RestTimer, ExerciseAnimation, Disclaimer, RegisterSW, SyncConta
   data/                      Conteúdo: exercises.ts, workouts.ts, famosos.ts, cardio.ts, guide.ts, atividades.ts, types.ts
   lib/
@@ -47,7 +49,8 @@ src/
     format.ts                Formatação de reps, descanso, timer
     assistente/              Prompt, catálogo para a IA e validação da resposta
     recuperacao.ts           Sugestão do dia (descanso por grupo muscular)
-    conta/                   Cliente Supabase e sincronização do histórico com a conta
+    conta/                   Cliente Supabase e sincronização do histórico e do plano com a conta
+    plano.ts                 Plano do usuário: treinosDoPlano, sequenciaDe, treinoPorId, tituloDoTreino
 supabase/migrations/         SQL das tabelas e RLS (aplicar no projeto pelo painel ou MCP)
 docs/plano.md                Plano do produto
 ```
@@ -92,6 +95,15 @@ docs/plano.md                Plano do produto
 - O aparelho continua sendo a fonte do dia a dia. `SyncConta` (no layout) chama `sincronizar()` ao abrir, ao voltar a internet e depois de cada `update`: apaga na conta o que está em `removidos`, faz upsert de todo o histórico local (`client_id` = `chaveTreino`) e traz o que só está na conta.
 - A sincronização só liga depois que o usuário toca em "Enviar meu histórico" na tela Conta (aparelho compartilhado não sobe histórico de outra pessoa).
 - RLS: cada usuário só vê e altera as próprias linhas; `eh_personal` não pode ser alterado pela API.
+
+## Plano do usuário (Fase 2 do multiusuário)
+
+- `state.meuPlano` (`MeuPlano` em `src/lib/plano.ts`) guarda os treinos que o usuário cadastrou; sem ele (ou com lista vazia), vale o plano padrão de `workouts.ts`. Sempre usar `treinosDoPlano`/`sequenciaDe`/`treinoPorId`/`tituloDoTreino`, nunca `workouts` direto nas telas.
+- Ids dos treinos do plano: letras A a H (`LETRAS`); `/treinos/[id]` gera A-H e escolhe o treino no cliente (`SessaoPorId`).
+- Colar o texto do personal: `/api/plano` + `validarPlano` (`src/lib/assistente/plano.ts`). Aqui os números do personal são mantidos (só limites absurdos), ao contrário do assistente. O usuário sempre confere no editor antes de salvar.
+- Exercício fora do catálogo: `exerciseId = "livre:<nome>"` (`exercicioOuLivre`, `nomeDoExercicio` em `exercises.ts`); aparece sem animação nem link.
+- `TreinoFeito.nome` agora é sempre salvo com o título ("A · Superiores"), porque o plano pode mudar. Mostrar com `nomeDoTreino`.
+- Supabase: tabela `planos` (um por aluno, `treinos` jsonb). Na sincronização vale o `atualizado_em` mais recente.
 
 ## Fase 2 (planejada, versão antiga)
 

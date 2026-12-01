@@ -3,14 +3,10 @@
 
 import { getAtividade } from "@/data/atividades";
 import { getExercise } from "@/data/exercises";
-import {
-  ehDoPlano,
-  getTreino,
-  getWorkout,
-  sequenciaPorPlano,
-  tituloTreino,
-} from "@/data/workouts";
+import { getTreino } from "@/data/workouts";
 import type { Esforco, GrupoMuscular, WorkoutId } from "@/data/types";
+import { nomeDoTreino } from "@/lib/desempenho";
+import { sequenciaDe, tituloDoTreino, treinoDoPlano, treinoPorId } from "@/lib/plano";
 import { type AppState, proximoTreino, type TreinoFeito } from "@/lib/storage";
 
 /** Dias de descanso exigidos depois de cada esforço. Leve não conta. */
@@ -54,10 +50,7 @@ export function diasEntre(a: Date, b: Date): number {
   return Math.round((ub - ua) / 86_400_000);
 }
 
-function nomeTreino(t: TreinoFeito): string {
-  const w = getTreino(t.workoutId);
-  return w ? tituloTreino(w) : (t.nome ?? t.workoutId);
-}
+const nomeTreino = nomeDoTreino;
 
 function gruposDosExercicios(ids: string[]): GrupoMuscular[] {
   const grupos = new Set<GrupoMuscular>();
@@ -71,9 +64,10 @@ function gruposDosExercicios(ids: string[]): GrupoMuscular[] {
  * Grupos que o treino cansou: `principais` no plano; senão, os exercícios feitos
  * (treinos do assistente não ficam no catálogo) ou, em registros antigos, os do treino.
  */
-function gruposDoTreino(t: TreinoFeito): GrupoMuscular[] {
-  const w = getTreino(t.workoutId);
-  if (ehDoPlano(t.workoutId) && w?.principais) return w.principais;
+function gruposDoTreino(state: AppState, t: TreinoFeito): GrupoMuscular[] {
+  const doPlano = treinoDoPlano(state, t.workoutId);
+  if (doPlano?.principais?.length) return doPlano.principais;
+  const w = treinoPorId(state, t.workoutId) ?? getTreino(t.workoutId);
   const feitos = (t.exercicios ?? []).filter((e) => e.seriesFeitas > 0).map((e) => e.exerciseId);
   if (feitos.length) return gruposDosExercicios(feitos);
   return gruposDosExercicios((w?.itens ?? []).map((i) => i.exerciseId));
@@ -84,7 +78,7 @@ function esforcosDoEstado(state: AppState): EsforcoFeito[] {
   for (const t of state.historico) {
     const data = new Date(t.data);
     if (Number.isNaN(data.getTime())) continue;
-    lista.push({ nome: nomeTreino(t), data, esforco: "pesado", grupos: gruposDoTreino(t) });
+    lista.push({ nome: nomeTreino(t), data, esforco: "pesado", grupos: gruposDoTreino(state, t) });
   }
   for (const a of state.atividades ?? []) {
     const data = new Date(a.data);
@@ -141,12 +135,12 @@ export function sugestaoDoDia(state: AppState, agora = new Date()): Sugestao {
   }
 
   // c. Primeiro treino da sequência (a partir do próximo) com os músculos descansados.
-  const seq = sequenciaPorPlano[state.plano];
+  const seq = sequenciaDe(state);
   const proximo = proximoTreino(state);
   const inicio = seq.indexOf(proximo);
   for (let i = 0; i < seq.length; i++) {
     const id = seq[(inicio + i) % seq.length];
-    const workout = getWorkout(id);
+    const workout = treinoDoPlano(state, id);
     const principais = workout?.principais ?? [];
     const cansados = principais.filter((g) => bloqueios(g, esforcos, agora).length > 0);
     if (!workout || cansados.length > 0) continue;
@@ -155,11 +149,11 @@ export function sugestaoDoDia(state: AppState, agora = new Date()): Sugestao {
       return {
         tipo: "treino",
         workoutId: id,
-        motivo: `${tituloTreino(workout)} é o próximo da sequência e esses músculos já descansaram.`,
+        motivo: `${tituloDoTreino(state, workout)} é o próximo da sequência e esses músculos já descansaram.`,
       };
     }
 
-    const proximoW = getWorkout(proximo)!;
+    const proximoW = treinoDoPlano(state, proximo)!;
     const cansadosProximo = (proximoW.principais ?? []).filter(
       (g) => bloqueios(g, esforcos, agora).length > 0,
     );
@@ -173,9 +167,9 @@ export function sugestaoDoDia(state: AppState, agora = new Date()): Sugestao {
     return {
       tipo: "treino",
       workoutId: id,
-      motivo: `${tituloTreino(proximoW)} ainda não: ${juntar(
+      motivo: `${tituloDoTreino(state, proximoW)} ainda não: ${juntar(
         cansadosProximo.map(nomeGrupo),
-      )} ${verbo} ${quando} (${maisRecente.nome}). ${tituloTreino(workout)} já descansou.`,
+      )} ${verbo} ${quando} (${maisRecente.nome}). ${tituloDoTreino(state, workout)} já descansou.`,
     };
   }
 
