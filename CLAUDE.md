@@ -27,10 +27,11 @@ npx tsc --noEmit
 src/
   app/
     page.tsx                 Hoje: próximo treino da sequência (redireciona p/ onboarding)
-    boas-vindas/             Onboarding: aviso médico + escolha 3x/4x
+    boas-vindas/             Onboarding: aviso médico (plano fixo 3x, treinos do personal)
     treinos/                 Lista de treinos
     treinos/[id]/            Sessão: Começar/Encerrar, séries, carga, cronômetro de descanso
-    historico/               Treinos encerrados (data, duração, séries, cargas, anotação)
+    historico/               Treinos encerrados (data, duração, reps/kg por série, relógio, anotação)
+    desempenho/              Evolução: resumo 30 dias, carga por exercício, enviar ao personal
     exercicios/[id]/         Animação, dicas, erro comum, alternativa
     guia/ e guia/[slug]/     Artigos curtos
     famosos/ e famosos/[slug]/  Treinos de famosos adaptados (sessão em /treinos/[id])
@@ -52,14 +53,15 @@ docs/plano.md                Plano do produto
 
 - **Aviso médico obrigatório.** O texto fica em `AVISO_MEDICO` (`src/data/guide.ts`) e aparece no onboarding (com checkbox), no guia e no fim de cada artigo. Nunca remover.
 - **Sem prescrição.** O app não indica dose de remédio, dieta, calorias nem gramas de proteína para o usuário. Pode citar referências gerais sempre dizendo para validar com nutricionista ou médico.
-- **Plano padrão: 3x por semana** (A Empurrar, B Puxar, C Perna). O 4x adiciona D (Superior + braços).
+- **Plano: os treinos do personal, 3x por semana** (A Bi-sets, B Tradicional, C Bi-sets + tiros), em `src/data/workouts.ts`. Séries, reps e descansos seguem o personal, não as faixas abaixo. Itens com o mesmo `biset` são feitos em sequência sem pausa; `descansoTrocaSeg` é o descanso na troca de exercício. Não há mais D nem 4x (`plano: 4` salvo segue A, B, C). Fase de adaptação desligada (`SEMANAS_ADAPTACAO = 0`).
+- **Registro por série:** a sessão guarda reps e kg de cada série (`SessaoAtiva.series`, chave de `chavesDosItens`, que vira `id#2` quando o exercício se repete, como o tiro na esteira). `semCarga` esconde o kg; `cardio` pede km/h e fica fora do assistente. Dados do relógio (`relogio`: kcal, FC média, FC máx) são digitados à mão. Nos treinos com bi-set, `SessaoAtiva.tiros` liga/desliga um tiro de 1 min entre os bi-sets (`ajustarTiros` em `workouts.ts`); o tiro salva só `kmh` e o pace (min/km) é calculado. "Enviar pelo WhatsApp" usa `wa.me/?text=` (`linkWhatsApp` em `desempenho.ts`). Cálculos de desempenho em `src/lib/desempenho.ts`.
 - **Sequência, não dias fixos.** Se o usuário falta, o próximo treino continua sendo o que ele não fez (`proximoIndex` em `storage.ts`). Na tela Hoje ele pode escolher qualquer treino (ex.: começar pelo C no meio da semana); a sequência sugerida continua a partir do treino feito.
 - **Começar/Encerrar.** O treino tem início e fim. Ao encerrar, salva em `historico` (`TreinoFeito`) data, duração, séries feitas por exercício, carga e anotação. O treino em andamento fica em `tirzepa-training:sessao:<id>` para sobreviver a reload. Registros antigos podem não ter os campos novos (são opcionais).
 - **Sugestão do dia** (`src/lib/recuperacao.ts`): dias de calendário, não horas. Esforço pesado pede 2 dias de descanso para os grupos que trabalhou, moderado 1 dia, leve não conta. Treino do plano conta como pesado (pelos `principais`); treino de famoso ou do assistente conta pelos grupos dos exercícios feitos. Atividades avulsas (`src/data/atividades.ts`, em `atividades` no estado) não avançam a sequência nem mexem em `proximoIndex`. Regra: já treinou hoje, ou três dias seguidos de esforço, vira descanso; senão, o primeiro treino da sequência (a partir do próximo) cujos `principais` estão descansados; se nenhum, descanso.
 - **Treinos de famosos** (`src/data/famosos.ts`): só rotinas públicas com fonte, adaptadas às faixas abaixo e usando exercícios que já existem. Não entram na sequência do plano (`concluirTreino` não avança `proximoIndex`). Nunca sugerir que o famoso endossa o app.
 - **Cardio** (`src/data/cardio.ts`): zona 2 pelo teste da fala, sem HIIT; no dia de musculação, depois do treino.
-- **Fase de adaptação:** semanas 1 e 2 com 2 séries por exercício (`SEMANAS_ADAPTACAO`, `SERIES_ADAPTACAO`).
-- **Prescrição de treino para déficit calórico:** compostos 6-12 reps com 2-3 min de descanso; isolados 10-15 reps com 60-90 s; parar a 1-2 reps da falha. Mudanças nessas faixas devem seguir `docs/plano.md`.
+- **Fase de adaptação:** desligada desde os treinos do personal (era semanas 1 e 2 com 2 séries; `SEMANAS_ADAPTACAO`, `SERIES_ADAPTACAO`).
+- **Prescrição de treino para déficit calórico** (assistente e famosos): compostos 6-12 reps com 2-3 min de descanso; isolados 10-15 reps com 60-90 s; parar a 1-2 reps da falha. Mudanças nessas faixas devem seguir `docs/plano.md`.
 - **Animações em vez de vídeos:** cada exercício mostra dois quadros (início e fim) alternando como um GIF, em `public/animacoes/<id>/0.jpg` e `1.jpg`. Fonte: [Free Exercise DB](https://github.com/yuhonas/free-exercise-db) (Unlicense, domínio público); o campo `animacao.origem` guarda a pasta de lá. Exercício parado (prancha) usa `estatica: true`. Não usar GIFs do ExerciseDB, Solinca, Technogym ou similares: são protegidos por direito autoral. Ao adicionar exercício, baixar os quadros, reduzir para 600 px e conferir visualmente se batem com o exercício.
 - **Assistente (chatbot):** usa só exercícios do catálogo; a resposta do modelo sempre passa por `validarResposta` (`src/lib/assistente/validar.ts`), que descarta id inexistente e força as faixas pelo campo `tipo` (composto/isolado). Dicas e erro comum vêm do `exercises.ts`, nunca do modelo. Sinais de alerta (dor no peito, falta de ar, tontura) têm resposta fixa, sem chamar o LLM. Provedor: Groq (compatível com OpenAI), `GROQ_API_KEY` na Vercel; `ASSISTENTE_MODELO` (padrão `openai/gpt-oss-120b`) e `ASSISTENTE_API_URL` trocam modelo/provedor. Treinos do assistente ficam em `treinosPersonalizados` e não avançam `proximoIndex`. O limite por IP (10 por hora) fica em `src/lib/assistente/limite.ts`, em memória; a API de Firewall da Vercel respondeu 404 para este projeto.
 - **Idioma:** toda a interface e o conteúdo em português do Brasil. Nomes de variáveis do domínio também em português (`series`, `descansoSeg`, `feitas`), código de infraestrutura em inglês.

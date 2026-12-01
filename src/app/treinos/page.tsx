@@ -8,8 +8,8 @@ export default function Treinos() {
     <div className="flex flex-col gap-4">
       <h1 className="text-3xl font-bold">Treinos</h1>
       <p className="text-muted">
-        Plano 3x: A, B e C. Plano 4x: adiciona o D. Você pode trocar o plano no
-        início do app.
+        Os 3 treinos do personal, feitos em sequência: A, B e C. Nos bi-sets, faça
+        uma série de cada exercício seguida, sem pausa, e só então descanse.
       </p>
       <ul className="flex flex-col gap-3">
         {workouts.map((w) => (

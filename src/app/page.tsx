@@ -155,7 +155,7 @@ export default function Hoje() {
         <div className="flex gap-6 text-sm">
           <Stat label="Exercícios" valor={String(workout.itens.length)} />
           <Stat label="Duração" valor={`~${workout.duracaoMin} min`} />
-          <Stat label="Plano" valor={`${state.plano}x/sem`} />
+          <Stat label="Plano" valor="3x/sem" />
         </div>
         {adaptacao && (
           <p className="rounded-xl bg-accent/10 px-3 py-2 text-sm text-accent">

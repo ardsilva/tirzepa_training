@@ -2,7 +2,7 @@
 
 Treinos de musculação para quem usa ou usou Mounjaro: perder gordura sem perder massa magra.
 
-PWA em Next.js pensado para o iPhone: 3 treinos por semana (Empurrar, Puxar, Perna), ou 4 com Superior + braços, animação de cada exercício, cronômetro de descanso e um guia curto.
+PWA em Next.js pensado para o iPhone: os 3 treinos do personal (A, B e C, com bi-sets e tiros na esteira), animação de cada exercício, reps e carga por série, dados do relógio, tela de evolução com resumo para mandar ao personal, cronômetro de descanso e um guia curto.
 
 > Este app não substitui acompanhamento médico, nutricional ou de educador físico.
 

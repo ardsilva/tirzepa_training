@@ -19,7 +19,7 @@ export const guide: GuideArticle[] = [
     titulo: "Como usar o app",
     resumo: "Sequência A, B, C, mas você escolhe o treino do dia.",
     paragrafos: [
-      "O app segue uma sequência, não dias fixos. No plano de 3x por semana: A (Empurrar), B (Puxar), C (Perna). No de 4x, entra o D (Superior + braços).",
+      "O app segue uma sequência, não dias fixos: A (bi-sets), B (tradicional) e C (bi-sets com tiros na esteira), os treinos passados pelo personal, 3 vezes por semana.",
       "Quer começar por outro treino, como o C no meio da semana? Toque nele na tela Hoje. A sugestão seguinte continua a partir do que você fez.",
       "Nas duas primeiras semanas você está na fase de adaptação: 2 séries por exercício, com carga confortável.",
       "RIR quer dizer \"repetições na reserva\". Pare cada série quando sentir que ainda conseguiria fazer mais 1 ou 2 repetições com boa técnica.",

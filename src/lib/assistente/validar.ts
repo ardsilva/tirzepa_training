@@ -20,7 +20,8 @@ export function validarItem(bruto: unknown): WorkoutItem | undefined {
   if (!bruto || typeof bruto !== "object") return undefined;
   const b = bruto as Record<string, unknown>;
   const ex = typeof b.exerciseId === "string" ? getExercise(b.exerciseId) : undefined;
-  if (!ex) return undefined;
+  // Tiro na esteira é só dos treinos do personal.
+  if (!ex || ex.cardio) return undefined;
 
   const series = limitar(b.series, 2, 4, 3);
   if (ex.animacao.estatica) {

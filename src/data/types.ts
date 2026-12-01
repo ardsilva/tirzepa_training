@@ -33,9 +33,13 @@ export type Exercise = {
   erroComum: string;
   /** Exercício para usar quando o aparelho estiver ocupado. */
   alternativaId?: string;
+  /** Peso do corpo (flexão, salto): a sessão não pede kg. */
+  semCarga?: boolean;
+  /** Tiro de corrida: a sessão pede km/h em vez de kg e fica fora do assistente. */
+  cardio?: boolean;
 };
 
-export type WorkoutId = "A" | "B" | "C" | "D";
+export type WorkoutId = "A" | "B" | "C";
 
 export type Esforco = "leve" | "moderado" | "pesado";
 
@@ -56,7 +60,15 @@ export type WorkoutItem = {
   isometrico?: boolean;
   /** Indica que a contagem é por lado (ex.: serrote). */
   porLado?: boolean;
+  /** Descanso entre as séries (no bi-set, depois do segundo exercício). */
   descansoSeg: number;
+  /**
+   * Itens com o mesmo número fazem um bi-set: uma série de cada, em sequência,
+   * sem descanso entre eles; o descanso vem depois do último do par.
+   */
+  biset?: number;
+  /** Observação do personal (ex.: "pegada supinada"). */
+  obs?: string;
 };
 
 export type Workout = {
@@ -67,6 +79,8 @@ export type Workout = {
   duracaoMin: number;
   /** Grupos que o treino mais cansa, usados na sugestão do dia. */
   principais?: GrupoMuscular[];
+  /** Descanso ao trocar de exercício (ou de bi-set). Sem ele, vale o `descansoSeg`. */
+  descansoTrocaSeg?: number;
   itens: WorkoutItem[];
 };
 

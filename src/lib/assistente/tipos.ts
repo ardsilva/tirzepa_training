@@ -7,7 +7,7 @@ export type Fala = { papel: "usuario" | "assistente"; texto: string };
 export type ContextoUsuario = {
   plano: 3 | 4;
   emAdaptacao: boolean;
-  /** Nome do último treino feito, ex.: "B · Puxar". */
+  /** Nome do último treino feito, ex.: "B · Tradicional". */
   ultimoTreino?: string;
 };
 
