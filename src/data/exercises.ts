@@ -3,7 +3,7 @@ import type { Exercise } from "./types";
 // Animações em public/animacoes/<id>/ (0.jpg início, 1.jpg fim), tiradas do
 // Free Exercise DB (domínio público). Quadros conferidos um a um em 26/10/2026.
 export const exercises: Exercise[] = [
-  // Treino A: Empurrar
+  // Plano antigo, A: Empurrar (alguns seguem nos treinos do personal)
   {
     id: "supino-reto-halteres",
     nome: "Supino reto com halteres",
@@ -86,7 +86,7 @@ export const exercises: Exercise[] = [
     alternativaId: "triceps-testa-barra-w",
   },
 
-  // Treino B: Puxar
+  // Plano antigo, B: Puxar
   {
     id: "puxada-frontal",
     nome: "Puxada frontal na polia",
@@ -169,7 +169,7 @@ export const exercises: Exercise[] = [
     erroComum: "Levar o cotovelo para frente no final da subida.",
   },
 
-  // Treino C: Perna
+  // Plano antigo, C: Perna
   {
     id: "leg-press",
     nome: "Leg press 45°",
@@ -278,7 +278,7 @@ export const exercises: Exercise[] = [
     erroComum: "Deixar o quadril cair ou subir demais.",
   },
 
-  // Treino D: Superior completo + braços
+  // Plano antigo, D: Superior completo + braços (usados pelo assistente e pelos famosos)
   {
     id: "supino-inclinado-halteres",
     nome: "Supino inclinado com halteres",
@@ -360,6 +360,233 @@ export const exercises: Exercise[] = [
       "Desça o halter atrás da cabeça e suba estendendo os braços.",
     ],
     erroComum: "Arquear a lombar e abrir os cotovelos.",
+  },
+  // Exercícios dos treinos do personal (dezembro/2026)
+  {
+    id: "flexao-de-braco",
+    nome: "Flexão de braço",
+    grupos: ["peito", "triceps", "ombro", "core"],
+    tipo: "composto",
+    animacao: { origem: "Pushups" },
+    semCarga: true,
+    dicas: [
+      "Mãos um pouco mais abertas que os ombros, corpo reto da cabeça aos pés.",
+      "Desça até o peito quase encostar no chão, cotovelos a cerca de 45° do tronco.",
+      "Se não sair 10 com boa forma, apoie os joelhos ou as mãos num banco.",
+    ],
+    erroComum: "Deixar o quadril cair e arquear a lombar.",
+    alternativaId: "supino-maquina-sentado",
+  },
+  {
+    id: "passada",
+    nome: "Passada (avanço caminhando)",
+    grupos: ["quadriceps", "gluteo", "posterior"],
+    tipo: "composto",
+    animacao: { origem: "Bodyweight_Walking_Lunge" },
+    dicas: [
+      "Passo largo à frente e desça até o joelho de trás quase tocar o chão.",
+      "Tronco em pé e joelho da frente apontando para a ponta do pé.",
+      "Empurre com o calcanhar da frente para dar o próximo passo.",
+    ],
+    erroComum: "Passo curto demais, que joga o joelho da frente muito à frente do pé.",
+    alternativaId: "afundo-halteres",
+  },
+  {
+    id: "flexao-pernas-bola",
+    nome: "Flexão de pernas na bola",
+    grupos: ["posterior", "gluteo", "core"],
+    tipo: "isolado",
+    animacao: { origem: "Ball_Leg_Curl" },
+    semCarga: true,
+    dicas: [
+      "Deitado de costas, calcanhares em cima da bola e braços abertos no chão.",
+      "Suba o quadril e mantenha ele alto durante toda a série.",
+      "Puxe a bola com os calcanhares em direção ao glúteo e volte devagar.",
+    ],
+    erroComum: "Deixar o quadril cair a cada repetição.",
+    alternativaId: "mesa-flexora",
+  },
+  {
+    id: "supino-maquina-sentado",
+    nome: "Supino na máquina sentado",
+    grupos: ["peito", "triceps", "ombro"],
+    tipo: "composto",
+    animacao: { origem: "Machine_Bench_Press" },
+    dicas: [
+      "Ajuste o banco para as pegadas ficarem na linha do meio do peito.",
+      "Costas e cabeça apoiadas, escápulas para trás.",
+      "Empurre sem travar os cotovelos e volte em cerca de 2 segundos.",
+    ],
+    erroComum: "Tirar as costas do encosto para empurrar mais peso.",
+    alternativaId: "supino-reto-halteres",
+  },
+  {
+    id: "salto-na-caixa",
+    nome: "Salto na caixa",
+    grupos: ["quadriceps", "gluteo", "panturrilha"],
+    tipo: "composto",
+    animacao: { origem: "Box_Jump_Multiple_Response" },
+    semCarga: true,
+    dicas: [
+      "Caixa baixa no começo (30 a 40 cm). A altura vem com o tempo.",
+      "Salte com os dois pés e aterrisse suave, joelhos flexionados.",
+      "Desça da caixa andando, um pé de cada vez, e só então salte de novo.",
+    ],
+    erroComum: "Pular de volta para o chão de costas, o que força o tendão de Aquiles.",
+    alternativaId: "agachamento-halteres",
+  },
+  {
+    id: "crucifixo-inverso-halteres",
+    nome: "Crucifixo inverso com halteres",
+    grupos: ["ombro", "costas"],
+    tipo: "isolado",
+    animacao: { origem: "Seated_Bent-Over_Rear_Delt_Raise" },
+    dicas: [
+      "Tronco inclinado à frente, quase paralelo ao chão, costas retas.",
+      "Cotovelos levemente flexionados; abra os braços para os lados.",
+      "Suba até a linha dos ombros e desça devagar. Carga leve.",
+    ],
+    erroComum: "Subir o tronco junto com os braços para jogar o peso.",
+    alternativaId: "face-pull",
+  },
+  {
+    id: "cadeira-abdutora",
+    nome: "Cadeira abdutora",
+    grupos: ["gluteo"],
+    tipo: "isolado",
+    animacao: { origem: "Thigh_Abductor" },
+    dicas: [
+      "Com o corpo inclinado à frente (como o personal pediu), o glúteo trabalha mais.",
+      "Abra as pernas até o fim do movimento e segure 1 segundo.",
+      "Volte devagar, sem deixar as placas baterem.",
+    ],
+    erroComum: "Fazer rápido e com embalo, sem controlar a volta.",
+  },
+  {
+    id: "agachamento-hack",
+    nome: "Agachamento no hack",
+    grupos: ["quadriceps", "gluteo"],
+    tipo: "composto",
+    animacao: { origem: "Hack_Squat" },
+    dicas: [
+      "Costas e cabeça apoiadas, pés na largura dos ombros no meio da plataforma.",
+      "Desça até as coxas ficarem pelo menos paralelas à plataforma.",
+      "Suba empurrando com o pé inteiro, sem travar os joelhos no topo.",
+    ],
+    erroComum: "Tirar os calcanhares da plataforma ou deixar os joelhos fecharem para dentro.",
+    alternativaId: "leg-press",
+  },
+  {
+    id: "pulldown",
+    nome: "Pulldown (braços estendidos)",
+    grupos: ["costas"],
+    tipo: "isolado",
+    animacao: { origem: "Straight-Arm_Pulldown" },
+    dicas: [
+      "Em pé, de frente para a polia alta, tronco levemente inclinado à frente.",
+      "Braços quase estendidos: leve a barra (ou corda) até as coxas num arco.",
+      "Sinta as costas puxando; volte devagar até a altura dos olhos.",
+    ],
+    erroComum: "Dobrar os cotovelos e transformar o movimento num tríceps.",
+    alternativaId: "puxada-frontal",
+  },
+  {
+    id: "remada-baixa-supinada",
+    nome: "Remada baixa pegada supinada",
+    grupos: ["costas", "biceps"],
+    tipo: "composto",
+    animacao: { origem: "Seated_Cable_Rows" },
+    dicas: [
+      "Barra reta com as palmas para cima, na largura dos ombros.",
+      "Coluna neutra; puxe a barra até o umbigo levando os cotovelos para trás.",
+      "Junte as escápulas no final e volte alongando as costas.",
+    ],
+    erroComum: "Balançar o tronco para frente e para trás a cada repetição.",
+    alternativaId: "remada-baixa",
+  },
+  {
+    id: "panturrilha-sentado",
+    nome: "Panturrilha sentado",
+    grupos: ["panturrilha"],
+    tipo: "isolado",
+    animacao: { origem: "Seated_Calf_Raise" },
+    dicas: [
+      "Apoio sobre o joelho e só a ponta dos pés na plataforma.",
+      "Desça o calcanhar o máximo que der para alongar.",
+      "Suba até a ponta dos pés e segure 1 segundo no topo.",
+    ],
+    erroComum: "Fazer meia repetição, quicando no meio do movimento.",
+    alternativaId: "panturrilha-em-pe",
+  },
+  {
+    id: "agachamento-halteres",
+    nome: "Agachamento com halteres nos ombros",
+    grupos: ["quadriceps", "gluteo"],
+    tipo: "composto",
+    animacao: { origem: "Dumbbell_Squat" },
+    dicas: [
+      "Um halter em cada ombro, cotovelos à frente e tronco em pé.",
+      "Pés na largura dos ombros, pontas levemente para fora.",
+      "Desça até as coxas ficarem paralelas ao chão e suba pelo calcanhar.",
+    ],
+    erroComum: "Deixar o tronco cair à frente e os calcanhares saírem do chão.",
+    alternativaId: "agachamento-goblet",
+  },
+  {
+    id: "tiro-esteira",
+    nome: "Tiro na esteira",
+    grupos: [],
+    tipo: "composto",
+    animacao: { origem: "Running_Treadmill" },
+    cardio: true,
+    dicas: [
+      "Ajuste a velocidade antes de começar e corra forte por 1 minuto.",
+      "Forte, mas controlado: você não consegue conversar, mas não perde a passada.",
+      "Para descer, reduza a velocidade antes de pisar nas laterais.",
+    ],
+    erroComum: "Segurar no apoio da esteira durante o tiro.",
+  },
+  {
+    id: "elevacao-pelvica",
+    nome: "Elevação pélvica na máquina",
+    grupos: ["gluteo", "posterior"],
+    tipo: "composto",
+    animacao: { origem: "Barbell_Hip_Thrust" },
+    dicas: [
+      "Parte de cima das costas no apoio e pés firmes, joelhos a 90° no topo.",
+      "Suba o quadril até o corpo ficar reto do ombro ao joelho e aperte o glúteo.",
+      "Queixo levemente para dentro; não arqueie a lombar para subir mais.",
+    ],
+    erroComum: "Empurrar com a lombar em vez do glúteo.",
+    alternativaId: "stiff-halteres",
+  },
+  {
+    id: "triceps-pulley",
+    nome: "Tríceps pulley (barra)",
+    grupos: ["triceps"],
+    tipo: "isolado",
+    animacao: { origem: "Triceps_Pushdown" },
+    dicas: [
+      "Cotovelos colados ao corpo e parados durante toda a série.",
+      "Empurre a barra até estender os braços e volte até a altura do peito.",
+      "Tronco levemente à frente, sem usar o peso do corpo.",
+    ],
+    erroComum: "Abrir os cotovelos e empurrar com o ombro.",
+    alternativaId: "triceps-corda",
+  },
+  {
+    id: "afundo-halteres",
+    nome: "Afundo com halteres",
+    grupos: ["quadriceps", "gluteo", "posterior"],
+    tipo: "composto",
+    animacao: { origem: "Dumbbell_Lunges" },
+    dicas: [
+      "Halteres ao lado do corpo e tronco em pé.",
+      "Dê um passo à frente e desça até o joelho de trás quase tocar o chão.",
+      "Volte empurrando com o calcanhar da frente e troque de perna.",
+    ],
+    erroComum: "Joelho da frente fechando para dentro na descida.",
+    alternativaId: "passada",
   },
 ];
 

@@ -36,3 +36,16 @@ export function formatCronometro(seg: number): string {
   const resto = formatTimer(seg % 3600);
   return h ? `${h}:${resto.padStart(5, "0")}` : resto;
 }
+
+/** Número no formato brasileiro, sem zeros sobrando: 22.5 → "22,5". */
+export function formatKg(v: number): string {
+  return v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+}
+
+/** Lê o que o usuário digitou ("22,5", "22.5", "20 kg"); undefined se vazio ou inválido. */
+export function lerNumero(texto: string): number | undefined {
+  const limpo = texto.replace(",", ".").replace(/[^\d.]/g, "");
+  if (!limpo) return undefined;
+  const v = Number.parseFloat(limpo);
+  return Number.isFinite(v) && v >= 0 ? v : undefined;
+}

@@ -1,7 +1,7 @@
 // Service worker simples: guarda as páginas visitadas para abrir sem internet
 // na academia, incluindo as animações dos exercícios.
-const CACHE = "tirzepa-v4";
-const PRECACHE = ["/", "/treinos", "/historico", "/famosos", "/cardio", "/guia", "/manifest.webmanifest"];
+const CACHE = "tirzepa-v5";
+const PRECACHE = ["/", "/treinos", "/historico", "/desempenho", "/famosos", "/cardio", "/guia", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)));

@@ -7,9 +7,21 @@ type Props = {
   /** Momento (ms) em que o descanso termina; null esconde o timer. */
   fimEm: number | null;
   onFechar: () => void;
+  /** Texto acima do tempo (padrão "Descanso"). */
+  rotulo?: string;
+  /** Texto quando o tempo acaba (padrão "Próxima série"). */
+  rotuloFim?: string;
+  /** O que fazer agora, mostrado embaixo do tempo (ex.: próximo exercício). */
+  proximo?: string;
 };
 
-export function RestTimer({ fimEm, onFechar }: Props) {
+export function RestTimer({
+  fimEm,
+  onFechar,
+  rotulo = "Descanso",
+  rotuloFim = "Próxima série",
+  proximo,
+}: Props) {
   const [agora, setAgora] = useState(() => Date.now());
 
   useEffect(() => {
@@ -38,11 +50,12 @@ export function RestTimer({ fimEm, onFechar }: Props) {
       >
         <div>
           <p className="text-xs uppercase tracking-wide opacity-70">
-            {acabou ? "Próxima série" : "Descanso"}
+            {acabou ? rotuloFim : rotulo}
           </p>
           <p className="text-3xl font-semibold tabular-nums">
             {acabou ? "Bora!" : formatTimer(restante)}
           </p>
+          {proximo && <p className="text-sm opacity-80">{proximo}</p>}
         </div>
         <button
           type="button"

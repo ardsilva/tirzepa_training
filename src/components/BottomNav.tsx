@@ -7,6 +7,7 @@ const abas = [
   { href: "/", label: "Hoje", icon: IconHoje },
   { href: "/treinos", label: "Treinos", icon: IconTreinos },
   { href: "/historico", label: "Histórico", icon: IconHistorico },
+  { href: "/desempenho", label: "Evolução", icon: IconEvolucao },
   { href: "/guia", label: "Guia", icon: IconGuia },
 ];
 
@@ -24,7 +25,7 @@ export function BottomNav() {
             <li key={href}>
               <Link
                 href={href}
-                className={`flex min-w-18 flex-col items-center gap-1 px-3 py-2.5 text-xs font-medium ${
+                className={`flex min-w-16 flex-col items-center gap-1 px-2 py-2.5 text-xs font-medium ${
                   ativo ? "text-accent" : "text-muted"
                 }`}
               >
@@ -70,6 +71,16 @@ function IconHistorico() {
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <rect x="4" y="5" width="16" height="16" rx="2" />
       <path d="M4 10h16M9 3v4M15 3v4M8 14l2 2 4-4" />
+    </svg>
+  );
+}
+
+function IconEvolucao() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 19h16" />
+      <path d="M5 15l4-4 3 3 7-7" />
+      <path d="M15 7h4v4" />
     </svg>
   );
 }

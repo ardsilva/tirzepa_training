@@ -4,16 +4,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Disclaimer } from "@/components/Disclaimer";
 import { useAppState } from "@/lib/storage";
-import type { Plano } from "@/data/types";
 
 export default function BoasVindas() {
   const router = useRouter();
   const { update } = useAppState();
-  const [plano, setPlano] = useState<Plano>(3);
   const [aceitou, setAceitou] = useState(false);
 
   function comecar() {
-    update((s) => ({ ...s, aceitouAviso: true, plano }));
+    update((s) => ({ ...s, aceitouAviso: true, plano: 3 }));
     router.replace("/");
   }
 
@@ -28,31 +26,17 @@ export default function BoasVindas() {
         </h1>
         <p className="text-muted">
           Treinos de academia para homens de 30+ que usam ou usaram Mounjaro e
-          já treinaram alguma vez. Sem personal, com a animação de cada exercício.
+          já treinaram alguma vez. Animação de cada exercício, cargas de cada
+          série e um resumo do desempenho para mandar ao personal.
         </p>
       </header>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">Quantas vezes por semana?</h2>
-        <div className="grid grid-cols-2 gap-3">
-          {([3, 4] as Plano[]).map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => setPlano(p)}
-              className={`rounded-2xl border p-4 text-left ${
-                plano === p
-                  ? "border-accent bg-accent/10"
-                  : "border-border bg-surface"
-              }`}
-            >
-              <span className="block text-2xl font-bold">{p}x</span>
-              <span className="text-sm text-muted">
-                {p === 3 ? "Empurrar, Puxar, Perna" : "+ Superior e braços"}
-              </span>
-            </button>
-          ))}
-        </div>
+      <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+        <h2 className="font-semibold">Seu plano: 3 treinos por semana</h2>
+        <p className="text-sm text-muted">
+          A (bi-sets), B (tradicional) e C (bi-sets com tiros na esteira), passados
+          pelo personal. Faça em sequência, com um dia de descanso entre eles.
+        </p>
       </section>
 
       <Disclaimer />

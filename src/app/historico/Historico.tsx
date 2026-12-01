@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { getAtividade } from "@/data/atividades";
 import { getExercise } from "@/data/exercises";
 import { getTreino, tituloTreino } from "@/data/workouts";
-import { formatDuracao } from "@/lib/format";
+import { detalhesDoTreino, formatSeries, volumeDoTreino } from "@/lib/desempenho";
+import { formatKg, lerNumero } from "@/lib/format";
 import {
+  atualizarRelogio,
   type AtividadeFeita,
+  type DadosRelogio,
   removerAtividade,
   removerDoHistorico,
   type TreinoFeito,
@@ -69,6 +73,7 @@ export function Historico() {
             <li key={`treino-${item.data}`}>
               <Registro
                 treino={item.treino}
+                onRelogio={(r) => update((s) => atualizarRelogio(s, item.data, r))}
                 onApagar={() => {
                   if (window.confirm("Apagar este treino do histórico?")) {
                     update((s) => removerDoHistorico(s, item.data));
@@ -118,13 +123,23 @@ function RegistroAtividade({
   );
 }
 
-function Registro({ treino, onApagar }: { treino: TreinoFeito; onApagar: () => void }) {
+function Registro({
+  treino,
+  onApagar,
+  onRelogio,
+}: {
+  treino: TreinoFeito;
+  onApagar: () => void;
+  onRelogio: (r: DadosRelogio) => void;
+}) {
   const workout = getTreino(treino.workoutId);
   const fim = new Date(treino.data);
   const inicio = treino.inicio ? new Date(treino.inicio) : null;
   const exercicios = treino.exercicios ?? [];
   const feitas = exercicios.reduce((acc, e) => acc + e.seriesFeitas, 0);
   const previstas = exercicios.reduce((acc, e) => acc + e.seriesPrevistas, 0);
+  const detalhes = detalhesDoTreino(treino);
+  const volume = volumeDoTreino(treino);
 
   return (
     <details className="group rounded-2xl border border-border bg-surface">
@@ -135,8 +150,8 @@ function Registro({ treino, onApagar }: { treino: TreinoFeito; onApagar: () => v
             {workout ? tituloTreino(workout) : (treino.nome ?? treino.workoutId)}
           </p>
           <p className="text-sm text-muted">
-            {inicio && `${formatoHora.format(inicio)} às ${formatoHora.format(fim)}`}
-            {treino.duracaoSeg !== undefined && ` · ${formatDuracao(treino.duracaoSeg)}`}
+            {inicio && `${formatoHora.format(inicio)} às ${formatoHora.format(fim)} · `}
+            {detalhes}
             {previstas > 0 && ` · ${feitas}/${previstas} séries`}
           </p>
         </div>
@@ -148,28 +163,92 @@ function Registro({ treino, onApagar }: { treino: TreinoFeito; onApagar: () => v
       <div className="flex flex-col gap-3 border-t border-border px-4 py-3">
         {exercicios.length > 0 ? (
           <ul className="flex flex-col gap-2 text-sm">
-            {exercicios.map((e) => (
-              <li key={e.exerciseId} className="flex justify-between gap-3">
+            {exercicios.map((e, n) => (
+              <li key={`${e.exerciseId}-${n}`} className="flex flex-col">
                 <span className={e.seriesFeitas === 0 ? "text-muted line-through" : ""}>
                   {getExercise(e.exerciseId)?.nome ?? e.exerciseId}
                 </span>
-                <span className="shrink-0 text-muted tabular-nums">
-                  {e.seriesFeitas}/{e.seriesPrevistas}
-                  {e.cargaKg ? ` · ${e.cargaKg} kg` : ""}
-                </span>
+                {e.seriesFeitas > 0 && (
+                  <span className="text-muted tabular-nums">{formatSeries(e)}</span>
+                )}
               </li>
             ))}
           </ul>
         ) : (
           <p className="text-sm text-muted">Registro antigo, sem detalhes por exercício.</p>
         )}
+        {volume > 0 && (
+          <p className="text-sm text-muted">Volume: {formatKg(Math.round(volume))} kg levantados</p>
+        )}
         {treino.nota && (
           <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm">{treino.nota}</p>
         )}
+        <EditarRelogio relogio={treino.relogio} onSalvar={onRelogio} />
         <button type="button" onClick={onApagar} className="min-h-11 self-start text-sm text-danger">
           Apagar do histórico
         </button>
       </div>
     </details>
+  );
+}
+
+function EditarRelogio({
+  relogio,
+  onSalvar,
+}: {
+  relogio?: DadosRelogio;
+  onSalvar: (r: DadosRelogio) => void;
+}) {
+  const [aberto, setAberto] = useState(false);
+  const [kcal, setKcal] = useState(relogio?.kcal?.toString() ?? "");
+  const [fcMedia, setFcMedia] = useState(relogio?.fcMedia?.toString() ?? "");
+  const [fcMax, setFcMax] = useState(relogio?.fcMax?.toString() ?? "");
+
+  if (!aberto) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAberto(true)}
+        className="min-h-11 self-start text-sm font-semibold text-accent"
+      >
+        {relogio ? "Editar dados do relógio" : "Adicionar dados do relógio"}
+      </button>
+    );
+  }
+
+  const campos = [
+    { rotulo: "kcal ativas", valor: kcal, set: setKcal },
+    { rotulo: "FC média", valor: fcMedia, set: setFcMedia },
+    { rotulo: "FC máx", valor: fcMax, set: setFcMax },
+  ];
+
+  return (
+    <div className="flex flex-col gap-2 rounded-xl bg-surface-2 p-3">
+      <div className="grid grid-cols-3 gap-2">
+        {campos.map((c) => (
+          <label key={c.rotulo} className="flex flex-col gap-1 text-xs text-muted">
+            {c.rotulo}
+            <input
+              type="text"
+              inputMode="numeric"
+              placeholder="–"
+              value={c.valor}
+              onChange={(e) => c.set(e.target.value)}
+              className="h-11 rounded-lg bg-background px-2 text-right text-base text-foreground"
+            />
+          </label>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={() => {
+          onSalvar({ kcal: lerNumero(kcal), fcMedia: lerNumero(fcMedia), fcMax: lerNumero(fcMax) });
+          setAberto(false);
+        }}
+        className="min-h-11 rounded-xl bg-accent text-sm font-bold text-accent-ink"
+      >
+        Salvar
+      </button>
+    </div>
   );
 }

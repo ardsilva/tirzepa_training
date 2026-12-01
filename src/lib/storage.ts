@@ -12,13 +12,33 @@ import type { Plano, Workout, WorkoutId } from "@/data/types";
 // Na fase 2 isso migra para o Supabase (ver docs/plano.md).
 const KEY = "tirzepa-training:v1";
 
+/** Uma série: repetições e carga (ou velocidade, no tiro na esteira). */
+export type SerieFeita = {
+  reps?: number;
+  kg?: number;
+  /** Velocidade do tiro na esteira. */
+  kmh?: number;
+};
+
+/** Dados que o usuário copia do relógio ao fim do treino (tudo opcional). */
+export type DadosRelogio = {
+  /** Calorias ativas (kcal). */
+  kcal?: number;
+  /** Frequência cardíaca média (bpm). */
+  fcMedia?: number;
+  /** Frequência cardíaca máxima (bpm). */
+  fcMax?: number;
+};
+
 /** O que foi feito em um exercício numa sessão. */
 export type ExercicioFeito = {
   exerciseId: string;
   seriesFeitas: number;
   seriesPrevistas: number;
-  /** Carga (kg) usada; ausente se o usuário não anotou. */
+  /** Maior carga (kg) da sessão; ausente se o usuário não anotou. */
   cargaKg?: number;
+  /** Reps e carga de cada série feita. Registros antigos não têm. */
+  series?: SerieFeita[];
 };
 
 // Mesmo formato da futura tabela `treinos_feitos` no Supabase.
@@ -35,15 +55,19 @@ export type TreinoFeito = {
   nota?: string;
   /** Nome do treino quando ele não está no app (ex.: montado pelo assistente). */
   nome?: string;
+  relogio?: DadosRelogio;
 };
 
 /** Treino em andamento, salvo para sobreviver a um reload no meio da academia. */
 export type SessaoAtiva = {
   /** Início (ISO); null enquanto o usuário não tocou em Começar. */
   inicio: string | null;
-  /** Séries marcadas por exercício. */
+  /** Séries marcadas por item (chave de `chavesDosItens`). */
   feitas: Record<string, number>;
+  /** Reps e carga digitadas por item e série (inclui séries ainda não marcadas). */
+  series?: Record<string, SerieFeita[]>;
   nota: string;
+  relogio?: DadosRelogio;
 };
 
 /** Atividade feita fora do plano (ex.: futebol), no dia escolhido. */
@@ -122,9 +146,33 @@ export function proximoTreino(state: AppState): WorkoutId {
 }
 
 export function emAdaptacao(state: AppState, hoje = new Date()): boolean {
+  if (SEMANAS_ADAPTACAO <= 0) return false;
   if (!state.inicio) return true;
   const dias = (hoje.getTime() - new Date(state.inicio).getTime()) / 86_400_000;
   return dias < SEMANAS_ADAPTACAO * 7;
+}
+
+/**
+ * Chave de cada item na sessão: o id do exercício ou, quando ele se repete no
+ * treino (ex.: tiro na esteira no C), "id#2", "id#3"...
+ */
+export function chavesDosItens(workout: Workout): string[] {
+  const vistos = new Map<string, number>();
+  return workout.itens.map((item) => {
+    const n = (vistos.get(item.exerciseId) ?? 0) + 1;
+    vistos.set(item.exerciseId, n);
+    return n === 1 ? item.exerciseId : `${item.exerciseId}#${n}`;
+  });
+}
+
+function relogioLimpo(r?: DadosRelogio): DadosRelogio | undefined {
+  if (!r) return undefined;
+  const limpo: DadosRelogio = {};
+  for (const k of ["kcal", "fcMedia", "fcMax"] as const) {
+    const v = r[k];
+    if (typeof v === "number" && Number.isFinite(v) && v > 0) limpo[k] = Math.round(v);
+  }
+  return Object.keys(limpo).length ? limpo : undefined;
 }
 
 export function concluirTreino(
@@ -137,12 +185,29 @@ export function concluirTreino(
   const idx = seq.indexOf(workout.id as WorkoutId);
   const fim = new Date();
   const inicio = sessao.inicio ?? fim.toISOString();
-  const exercicios: ExercicioFeito[] = workout.itens.map((item) => {
+  const chaves = chavesDosItens(workout);
+  const cargas = { ...state.cargas };
+  const exercicios: ExercicioFeito[] = workout.itens.map((item, n) => {
+    const chave = chaves[n];
     const seriesPrevistas = seriesDe(item.series);
-    const seriesFeitas = Math.min(sessao.feitas[item.exerciseId] ?? 0, seriesPrevistas);
-    const cargaKg = seriesFeitas > 0 ? state.cargas[item.exerciseId] : undefined;
-    return { exerciseId: item.exerciseId, seriesFeitas, seriesPrevistas, cargaKg };
+    const seriesFeitas = Math.min(sessao.feitas[chave] ?? 0, seriesPrevistas);
+    const series = (sessao.series?.[chave] ?? []).slice(0, seriesFeitas).map((s) => ({ ...s }));
+    const kgs = series.map((s) => s.kg ?? 0).filter((kg) => kg > 0);
+    const cargaKg = kgs.length
+      ? Math.max(...kgs)
+      : seriesFeitas > 0
+        ? state.cargas[item.exerciseId]
+        : undefined;
+    if (kgs.length) cargas[item.exerciseId] = kgs[kgs.length - 1];
+    return {
+      exerciseId: item.exerciseId,
+      seriesFeitas,
+      seriesPrevistas,
+      ...(cargaKg ? { cargaKg } : {}),
+      ...(series.length ? { series } : {}),
+    };
   });
+  const relogio = relogioLimpo(sessao.relogio);
   const nota = sessao.nota.trim();
   const registro: TreinoFeito = {
     workoutId: workout.id,
@@ -152,9 +217,11 @@ export function concluirTreino(
     exercicios,
     ...(nota ? { nota } : {}),
     ...(idx < 0 ? { nome: workout.nome } : {}),
+    ...(relogio ? { relogio } : {}),
   };
   return {
     ...state,
+    cargas,
     inicio: state.inicio ?? inicio,
     // Se o treino feito não era o próximo, a sequência continua a partir dele.
     // Treino de famoso (fora do plano) não mexe na sequência.
@@ -172,6 +239,31 @@ export function salvarTreinoPersonalizado(state: AppState, workout: Workout): Ap
     ...state,
     treinosPersonalizados: [workout, ...outros].slice(0, MAX_PERSONALIZADOS),
   };
+}
+
+/** Atualiza os dados do relógio de um treino já salvo (chave: `data`). */
+export function atualizarRelogio(state: AppState, data: string, relogio: DadosRelogio): AppState {
+  const limpo = relogioLimpo(relogio);
+  return {
+    ...state,
+    historico: state.historico.map((t) => {
+      if (t.data !== data) return t;
+      const resto = { ...t };
+      delete resto.relogio;
+      return limpo ? { ...resto, relogio: limpo } : resto;
+    }),
+  };
+}
+
+/** Séries da última vez que o exercício foi feito (para sugerir reps e carga). */
+export function ultimasSeries(state: AppState, exerciseId: string): SerieFeita[] {
+  for (let i = state.historico.length - 1; i >= 0; i--) {
+    const ex = state.historico[i].exercicios?.find(
+      (e) => e.exerciseId === exerciseId && (e.series?.length ?? 0) > 0,
+    );
+    if (ex?.series) return ex.series;
+  }
+  return [];
 }
 
 export function removerDoHistorico(state: AppState, data: string): AppState {

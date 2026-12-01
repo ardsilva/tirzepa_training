@@ -44,15 +44,17 @@ O remédio corta o apetite e acelera a perda de peso. Sem treino de força e pro
 
 Sequência, não dias fixos: se o usuário faltar, o próximo treino continua sendo o que ele não fez.
 
-| Plano | Seg | Ter | Qua | Qui | Sex | Sáb/Dom |
-| --- | --- | --- | --- | --- | --- | --- |
-| 3x (padrão) | A Empurrar | Caminhada | B Puxar | Caminhada | C Perna | Caminhada |
-| 4x | A Empurrar | B Puxar | Caminhada | C Perna | D Superior + braços | Caminhada |
+Desde dezembro/2026 o app usa os treinos passados pelo personal do Alexandre (`src/data/workouts.ts`), 3x por semana com um dia de descanso entre eles. O plano antigo (A Empurrar, B Puxar, C Perna, D Superior + braços) saiu do app; os exercícios continuam no catálogo para o assistente e os treinos de famosos.
 
-- **A Empurrar:** peito, ombro, tríceps (6 exercícios)
-- **B Puxar:** costas, posterior de ombro, bíceps (6 exercícios)
-- **C Perna:** quadríceps, posterior, glúteo, panturrilha, core (7 exercícios)
-- **D Superior + braços:** só no plano 4x (6 exercícios)
+- **A · Bi-sets (3x10):** flexão de braço + passada; puxada aberta + flexão de pernas na bola; supino máquina sentado + 10 saltos na caixa; crucifixo inverso com halteres + cadeira abdutora com o corpo inclinado. 30-40 s entre séries, 90 s na troca.
+- **B · Tradicional (4x10):** supino reto com halteres, agachamento no hack, pulldown, mesa flexora, remada baixa supinada, panturrilha sentado. 30 s entre séries, 90 s na troca.
+- **C · Bi-sets + tiros (3x12):** supino inclinado com halteres + agachamento com halteres nos ombros; tiro de 1 min na esteira; remada unilateral + stiff; tiro; rosca simultânea + elevação pélvica na máquina; tiro; tríceps pulley + afundo com halteres. 30 s entre séries, 90 s na troca.
+
+Bi-set: uma série de cada exercício seguida, sem pausa; o descanso vem depois do par. A fase de adaptação (2 séries nas 2 primeiras semanas) está desligada, porque as séries vêm do personal.
+
+## Desempenho
+
+Na sessão o usuário anota reps e kg de cada série (km/h no tiro; só reps nos exercícios com o peso do corpo). Os campos vazios recebem o alvo (reps) e a carga da última vez. Ao encerrar, pode copiar do relógio kcal ativas, FC média e FC máxima (dá para preencher depois no histórico). A tela Evolução (`/desempenho`) mostra os últimos 30 dias, os treinos recentes, a maior carga de cada exercício com a variação e um botão que manda o resumo em texto ao personal pelo compartilhar do iPhone. Peso, medidas e fotos são a próxima etapa.
 
 ## Sugestão do dia
 

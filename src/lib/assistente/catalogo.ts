@@ -4,6 +4,7 @@ import { exercises } from "@/data/exercises";
 // exercícios e responder dúvidas com as dicas do próprio app.
 export function catalogoParaIA(): string {
   return exercises
+    .filter((e) => !e.cardio)
     .map((e) =>
       [
         `- id: ${e.id}`,
